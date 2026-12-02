@@ -85,6 +85,9 @@ a.more{color:var(--gold);font-size:13px;display:inline-block;margin-top:10px;tex
 .grid3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important}
 .pill{display:inline-block;padding:4px 11px;border-radius:14px;font-size:12.5px;margin:3px}.pill.u{background:#123d2a;color:var(--up)}.pill.d{background:#46202a;color:var(--down)}.pill.n{background:#22335f}
 .toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));inset-inline:12px;max-width:420px;margin-inline:auto;background:#1b2d63;border:1px solid var(--gold);color:var(--text);padding:12px 16px;border-radius:12px;z-index:50}
+.tk{display:flex;gap:22px;overflow-x:auto;font-size:13px;white-space:nowrap;padding:2px 4px;color:var(--mute)}.tk b{color:var(--text)}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.tile{border-radius:12px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:92px}.tile b{font-size:15px}.tile span{font-size:19px;font-weight:700}.tile small{opacity:.8}
+.sr div.sel{background:#1b2d63}mark{background:var(--gold);color:#1b1608;border-radius:3px;padding:0 2px}th.clk:hover{color:var(--gold)}.chart svg{max-height:420px}
 </style>
 </head>
 <body>
@@ -101,9 +104,11 @@ a.more{color:var(--gold);font-size:13px;display:inline-block;margin-top:10px;tex
   <div class="top">
     <label class="search"><span aria-hidden="true">🔍</span><input id="q" placeholder="ابحث عن أي سهم (سعودي أو أمريكي) بالاسم أو الرمز..." aria-label="بحث" autocomplete="off"><div id="sr" class="sr"></div></label>
     <div class="seg" id="seg"></div>
+    <button class="chip" id="fhb" onclick="setFH()">⚡ فعّل اللحظي الأمريكي</button>
     <div class="sp" id="st" style="color:var(--mute);font-size:12px;text-align:center"></div>
     <span class="bell" aria-hidden="true">🔔</span><div class="avatar" aria-hidden="true">م</div>
   </div>
+  <div id="tk" class="tk"></div>
   <div id="v"></div>
 </main>
 </div>
@@ -191,14 +196,14 @@ return `<div class="card rep"><h3>${MN[m]} • ${d.updated}</h3><p>${ix?`الم�
 /* تفاصيل السهم */
 function openS(sym){if(view!='stock')prev=view;view='stock';sel=sym;ST=null;$('sr').style.display='none';render();loadStock()}
 async function loadStock(){const s=sel;try{const [d,n]=await Promise.all([api('/api/stock?sym='+encodeURIComponent(s)),api('/api/news?sym='+encodeURIComponent(s)).catch(()=>[])]);if(s==sel){const old=ST&&ST.d&&ST.d.sym==s?ST.f:undefined;ST={d,n,f:old};if(old===undefined)api('/api/fund?sym='+encodeURIComponent(s)).then(f=>{if(s==sel&&ST){ST.f=f;if(view=='stock')vStock()}}).catch(()=>{if(s==sel&&ST){ST.f={err:1};if(view=='stock')vStock()}})}}catch(e){if(s==sel)ST={err:1}}if(view=='stock')vStock()}
-function vStock(){const back=`<button class="chip" onclick="go(prev)">→ رجوع</button>`;
+function vStock(){setTimeout(drawChart,0);const back=`<button class="chip" onclick="go(prev)">→ رجوع</button>`;
 if(!ST){$('v').innerHTML=back+loading;return}
 if(ST.err){$('v').innerHTML=back+'<div class="card mu">تعذر جلب بيانات هذا السهم.</div>';return}
 const d=ST.d,N={'1mo':22,'3mo':66,'1y':9999}[rng],vals=d.vals.slice(-N),dt=d.dates.slice(-N),b=d.signal=='شراء',e=d.signal=='بيع';
 const pos=d.hi52&&d.lo52?Math.round((d.price-d.lo52)/(d.hi52-d.lo52)*100):50;
 const S=[['الإغلاق السابق',fmt(d.prev)],['أدنى اليوم',fmt(d.lo)],['أعلى اليوم',fmt(d.hi)],['أدنى 52 أسبوع',fmt(d.lo52)],['أعلى 52 أسبوع',fmt(d.hi52)],['حجم التداول',fv(d.vol)],['متوسط الحجم (20 يوم)',fv(d.avgvol)],['قيمة التداول',fv(d.value)],['RSI (14)',d.rsi],['متوسط 20 يوم',fmt(d.sma20)],['متوسط 50 يوم',fmt(d.sma50)]];
-$('v').innerHTML=`${back}<div class="head" style="margin-top:12px"><div><h2>${esc(d.name)} <button class="chip" onclick="toggleWL('${d.sym}')">${WL().includes(d.sym)?'★ بقائمتي':'☆ تابع'}</button></h2><span class="mu">${d.sym} • ${esc(d.exch)} • ${d.cur}</span></div><div style="text-align:end"><div class="big">${fmt(d.price)}</div><div class="${cl(d.chg)}" dir="ltr">${d.chg>=0?'▲':'▼'} ${sg(d.chg)}</div></div></div>
-<div class="card"><div class="chips">${[['1mo','شهر'],['3mo','3 أشهر'],['1y','سنة']].map(r=>`<button class="chip ${rng==r[0]?'on':''}" onclick="rng='${r[0]}';vStock()">${r[1]}</button>`).join('')}</div>${area('sk',vals,dt,280)}</div>
+$('v').innerHTML=`${back}<div class="head" style="margin-top:12px"><div><h2>${esc(d.name)} <button class="chip" onclick="toggleWL('${d.sym}')">${WL().includes(d.sym)?'★ بقائمتي':'☆ تابع'}</button></h2><span class="mu">${d.sym} • ${esc(d.exch)} • ${d.cur}</span></div><div style="text-align:end"><div class="big" id="lp">${fmt(d.price)}</div><div id="lc" class="${cl(d.chg)}" dir="ltr">${d.chg>=0?'▲':'▼'} ${sg(d.chg)}</div><div class="mu" id="lt">● يتحدث تلقائياً كل 10 ثوانٍ</div></div></div>
+<div class="card">${chartCtl()}<div id="chw"></div></div>
 <div class="card" style="margin-top:14px"><h3>نطاق 52 أسبوع</h3><div class="rng"><i style="inset-inline-start:${Math.min(98,Math.max(0,pos))}%"></i></div><div class="head mu"><span>${fmt(d.lo52)}</span><span>${fmt(d.hi52)}</span></div></div>
 <div class="stats" style="margin-top:14px">${S.map(x=>`<div><span class="mu">${x[0]}</span><b dir="ltr" style="text-align:start">${x[1]}</b></div>`).join('')}</div>
 <div class="card" style="margin-top:14px"><h3>الإشارة الفنية: <span class="${b?'up':e?'down':''}">${d.signal}</span></h3>${d.why.map(w=>`<div class="li" style="cursor:default">${w}</div>`).join('')}<div class="mu" style="margin-top:8px">حسابات آلية بسيطة وليست توصية استثمارية.</div></div>
@@ -215,7 +220,7 @@ draw(loc);try{const r=await api('/api/search?q='+encodeURIComponent(q));if($('q'
 /* التحديث التلقائي */
 async function refresh(){await Promise.all(['sa','us'].map(m=>api('/api/market?m='+m).then(d=>{D[m]=d;if(view!='stock'&&view!='news')render()}).catch(()=>{})));
 const u=act().map(m=>D[m]&&D[m].updated).filter(Boolean);$('st').textContent=u.length?'آخر تحديث: '+u[0]:'جاري جلب البيانات…';notify();if(['sa','us'].some(m=>D[m]&&D[m].partial))setTimeout(refresh,6000);if(view=='stock')loadStock()}
-render();refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);
+
 
 /* ===== قائمة المتابعة + التنبيهات والاستراتيجيات ===== */
 const WL=()=>{try{return JSON.parse(ld('wl','[]'))}catch(e){return []}};
@@ -251,6 +256,99 @@ return `<h3>القوائم والمؤشرات المالية</h3><div class="sta
 function techRep(d){const S=d.stocks,cnt=k=>S.filter(s=>s.pats.some(p=>p[2]==k&&p[1]!=0)).length,top=(f,n)=>S.filter(f).sort((a,b)=>b.score-a.score).slice(0,n);
 const row=x=>`<div class="li" onclick="openS('${x.sym}')"><span>${esc(x.name)}</span><span class="${cl(x.score)}" dir="ltr">${x.score>0?'+':''}${x.score}</span></div>`;
 return `<h3 style="margin-top:14px">التقرير الفني</h3><p>${Object.keys(STR).map(k=>`${STR[k]}: ${cnt(k)}`).join(' • ')}</p><div class="grid2"><div><h3>أقوى فرص الشراء</h3>${top(s=>s.score>0,5).map(row).join('')||'<span class="mu">—</span>'}</div><div><h3>أقوى إشارات البيع</h3>${S.filter(s=>s.score<0).sort((a,b)=>a.score-b.score).slice(0,5).map(row).join('')||'<span class="mu">—</span>'}</div></div>`}
+
+/* تحديث لحظي لسعر السهم المفتوح */
+async function liveTick(){if(subd.has(sel))return;if(view!='stock'||document.hidden||!ST||!ST.d)return;const s=sel;
+try{const q=await api('/api/quote?sym='+encodeURIComponent(s));if(s!=sel||view!='stock'||!$('lp')||q.price==null)return;
+ST.d.price=q.price;ST.d.chg=q.chg;if(q.hi)ST.d.hi=q.hi;if(q.lo)ST.d.lo=q.lo;if(q.vol)ST.d.vol=q.vol;
+$('lp').textContent=fmt(q.price);$('lc').textContent=(q.chg>=0?'▲ ':'▼ ')+sg(q.chg);$('lc').className=cl(q.chg);$('lt').textContent='● آخر سعر '+q.time+' (كل 10 ثوانٍ)'}catch(e){}}
+setInterval(liveTick,10000);
+
+/* ===== v4: شارت احترافي، ماسح متقدم، بحث، خريطة حرارية، لحظي أمريكا ===== */
+let ctype=ld('ct','candle'),ov={s20:1,s50:0,vol:1},IT=null,sortk='',sortd=-1,capSel='all',lim=100,VIS=[],srL=[],sri=-1,srH='';
+const PC={},CAPN={L:'كبيرة',M:'متوسطة',S:'صغيرة'};
+const smaA=(a,k)=>a.map((_,i)=>i<k-1?null:a.slice(i-k+1,i+1).reduce((x,y)=>x+y,0)/k);
+
+function pro(id,D0,N){
+const st=Math.max(0,D0.c.length-N),sl=a=>a.slice(st);
+const O=sl(D0.o),Hh=sl(D0.h),L=sl(D0.l),C=sl(D0.c),V=sl(D0.v),dt=sl(D0.dt),n=C.length;
+const W=600,Ht=340,Lm=6,R=58,T=22,PH=230,VH=50,PL=T+PH+8;
+const mn=Math.min(...L),mx=Math.max(...Hh),pd=(mx-mn)*.06||1,lo=mn-pd,hi=mx+pd,bw=(W-Lm-R)/n;
+const X=i=>Lm+(i+.5)*bw,Y=v=>T+(1-(v-lo)/(hi-lo))*PH;
+let g='';for(let i=0;i<5;i++){const y=T+i*PH/4;g+=`<line x1="${Lm}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#22335f" stroke-dasharray="3 4"/><text x="${W-R+5}" y="${y+4}" fill="#8d9ab8" font-size="11">${fmt(hi-i*(hi-lo)/4,hi>1000?0:2)}</text>`}
+let x='';[0,.33,.66,1].forEach(f=>{const i=Math.round(f*(n-1));x+=`<text x="${X(i)}" y="${Ht-6}" fill="#8d9ab8" font-size="11" text-anchor="middle">${dt[i]}</text>`});
+let b='';
+if(ctype=='candle'){for(let i=0;i<n;i++){const c=C[i]>=O[i]?'#2fd47a':'#f0525a',y1=Y(Math.max(O[i],C[i])),y2=Y(Math.min(O[i],C[i]));b+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(Hh[i])}" y2="${Y(L[i])}" stroke="${c}"/><rect x="${X(i)-bw*.35}" y="${y1}" width="${Math.max(1,bw*.7)}" height="${Math.max(1,y2-y1)}" fill="${c}"/>`}}
+else{const ln=C.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');b=`<defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b46a" stop-opacity=".45"/><stop offset="1" stop-color="#d9b46a" stop-opacity=".02"/></linearGradient></defs><path d="${ln}L${X(n-1)} ${T+PH}L${X(0)} ${T+PH}Z" fill="url(#g${id})"/><path d="${ln}" fill="none" stroke="#d9b46a" stroke-width="2"/>`}
+const line=(arr,c)=>{const p=arr.map((v,i)=>v==null?null:X(i).toFixed(1)+' '+Y(v).toFixed(1)).filter(Boolean);return p.length>1?`<path d="M${p.join('L')}" fill="none" stroke="${c}" stroke-width="1.5"/>`:''};
+if(ov.s20)b+=line(sl(smaA(D0.c,20)),'#5aa9ff');if(ov.s50)b+=line(sl(smaA(D0.c,50)),'#c58bff');
+if(ov.vol){const mv=Math.max(...V,1);for(let i=0;i<n;i++)b+=`<rect x="${X(i)-bw*.35}" y="${PL+VH-V[i]/mv*VH}" width="${Math.max(1,bw*.7)}" height="${V[i]/mv*VH}" fill="${C[i]>=O[i]?'#2fd47a':'#f0525a'}" opacity=".45"/>`}
+CH[id]={vals:C,dates:dt,P:C.map((v,i)=>[X(i),Y(v)]),W,info:C.map((v,i)=>`O ${fmt(O[i])}  H ${fmt(Hh[i])}  L ${fmt(L[i])}  C ${fmt(v)}  V ${fv(V[i])}  ${dt[i]}`)};
+return `<svg viewBox="0 0 ${W} ${Ht}" onpointermove="hv(event,this,'${id}')" style="touch-action:pan-y">${g}${x}${b}<line id="${id}l" y1="${T}" y2="${PL+VH}" stroke="#8d9ab8" opacity="0"/><circle id="${id}c" r="3.5" fill="#e8c77f" opacity="0"/><text id="${id}t" y="13" font-size="11" fill="#f1ece0" font-weight="700" text-anchor="middle" direction="ltr"></text></svg>`}
+function hv(e,svg,id){const c=CH[id],r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*c.W;let b=0,bd=1e9;c.P.forEach((p,i)=>{const d=Math.abs(p[0]-x);if(d<bd){bd=d;b=i}});const p=c.P[b],o=$(id+'c');
+o.setAttribute('cx',p[0]);o.setAttribute('cy',p[1]);o.setAttribute('opacity',1);const l=$(id+'l');l.setAttribute('x1',p[0]);l.setAttribute('x2',p[0]);l.setAttribute('opacity',.5);
+const t=$(id+'t');t.textContent=c.info?c.info[b]:fmt(c.vals[b])+'  •  '+c.dates[b];t.setAttribute('x',c.info?c.W/2:Math.min(Math.max(p[0],95),c.W-110))}
+
+const chartCtl=()=>`<div class="chips">${[['1d','اليوم'],['1w','أسبوع'],['1mo','شهر'],['3mo','3 أشهر'],['6mo','6 أشهر'],['1y','سنة']].map(r=>`<button class="chip ${rng==r[0]?'on':''}" onclick="setR('${r[0]}')">${r[1]}</button>`).join('')}</div><div class="chips">${[['candle','🕯 شموع'],['line','〰 خط']].map(t=>`<button class="chip ${ctype==t[0]?'on':''}" onclick="ctype='${t[0]}';sv('ct',ctype);vStock()">${t[1]}</button>`).join('')}${[['s20','متوسط 20'],['s50','متوسط 50'],['vol','حجم']].map(o=>`<button class="chip ${ov[o[0]]?'on':''}" onclick="ov['${o[0]}']=ov['${o[0]}']?0:1;vStock()">${o[1]}</button>`).join('')}</div>`;
+function drawChart(){if(!ST||!ST.d||!$('chw'))return;const d=ST.d;PC[d.sym]=d.prev;
+const cd=rng=='1d'?(IT?{o:IT.o,h:IT.h,l:IT.l,c:IT.c,v:IT.v,dt:IT.t}:null):{o:d.o,h:d.h,l:d.l,c:d.vals,v:d.v,dt:d.dates};
+const N={'1d':9999,'1w':5,'1mo':22,'3mo':66,'6mo':132,'1y':9999}[rng];
+$('chw').innerHTML=cd&&cd.c.length>1?pro('sk',cd,N):'<div class="mu" style="padding:30px">جاري تحميل بيانات اليوم… (قد لا تتوفر والسوق مغلق)</div>'}
+async function loadIT(){if(rng!='1d'||!sel)return;const s=sel;try{const r=await api('/api/intraday?sym='+encodeURIComponent(s));if(s==sel){IT=r;if(view=='stock')drawChart()}}catch(e){}}
+function setR(r){rng=r;if(r=='1d'){IT=null;loadIT()}vStock()}
+setInterval(()=>{if(view=='stock'&&rng=='1d'&&!document.hidden)loadIT()},15000);
+
+/* الماسح المتقدم */
+function setTab(t){tab=t;sortk='';lim=100;vScan()}
+function srt(k){if(sortk==k)sortd=-sortd;else{sortk=k;sortd=-1}vScan()}
+function vScan(){let l=act().flatMap(m=>(D[m]?D[m].stocks:[]).map(s=>({...s,m})));
+const secs=[...new Set(l.map(s=>s.sector))].sort(),hasUS=act().includes('us');
+if(secf)l=l.filter(s=>s.sector==secf);if(capSel!='all')l=l.filter(s=>s.m!='us'||s.cap==capSel);
+if(tab=='buy')l=l.filter(s=>s.signal=='شراء');if(tab=='sell')l=l.filter(s=>s.signal=='بيع');if(tab=='liq')l=l.filter(s=>s.pats.some(p=>p[2]=='liq'&&p[1]>0));if(tab=='wl')l=l.filter(s=>WL().includes(s.sym));
+const dk={up:['chg',1],dn:['chg',-1],vol:['vol',1],val:['value',1],buy:['score',1],sell:['score',-1],liq:['vr',1],wl:['chg',1]}[tab];
+if(sortk)l.sort((a,b)=>sortk=='name'?-sortd*a.name.localeCompare(b.name,'ar'):sortd*(a[sortk]-b[sortk]));else l.sort((a,b)=>dk[1]*(b[dk[0]]-a[dk[0]]));
+const tot=l.length,rows=l.slice(0,lim);VIS=rows.filter(s=>s.m=='us').slice(0,40).map(s=>s.sym);rows.forEach(s=>{PC[s.sym]=s.price/(1+s.chg/100)});
+const th=(k,t)=>`<th class="clk" onclick="srt('${k}')">${t}${sortk==k?(sortd<0?' ▼':' ▲'):''}</th>`;
+$('v').innerHTML=`<div class="head"><h2>ماسح الأسهم</h2><span class="mu">${tot} سهم</span></div>
+<div class="chips">${TABS.map(t=>`<button class="chip ${tab==t[0]&&!sortk?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('')}</div>
+<div class="chips"><select onchange="secf=this.value;lim=100;vScan()"><option value="">كل القطاعات</option>${secs.map(x=>`<option ${x==secf?'selected':''}>${x}</option>`).join('')}</select>${hasUS?[['all','كل الأحجام'],['L','كبيرة'],['M','متوسطة'],['S','صغيرة']].map(c=>`<button class="chip ${capSel==c[0]?'on':''}" onclick="capSel='${c[0]}';lim=100;vScan()">${c[1]}</button>`).join(''):''}</div>
+<div class="card"><div class="tw"><table><thead><tr>${th('name','السهم')}${th('price','السعر')}${th('chg','التغير')}${th('vol','الحجم')}${th('value','القيمة')}${th('vr','السيولة')}${th('score','الإشارة')}</tr></thead><tbody>${rows.map(s=>{const b=s.signal=='شراء',e=s.signal=='بيع',pt=s.pats.filter(p=>p[1]!=0)[0];return `<tr class="clk" onclick="openS('${s.sym}')"><td class="n"><span class="dot"></span>${esc(s.name)} <small class="mu">${s.code}</small>${s.cap?`<small class="tag">${CAPN[s.cap]}</small>`:''}${mk=='both'?`<small class="tag">${s.m.toUpperCase()}</small>`:''}</td><td id="r_${s.sym}" dir="ltr" style="text-align:right">${fmt(s.price)}</td><td id="c_${s.sym}" class="${cl(s.chg)}" dir="ltr" style="text-align:right">${sg(s.chg)}</td><td>${fv(s.vol)}</td><td>${fv(s.value)}</td><td>${s.vr.toFixed(1)}x</td><td class="${b?'up':e?'down':''}">${b?'▲ ':e?'▼ ':'• '}${s.signal}${pt?`<br><small class="mu">${esc(pt[0])}</small>`:''}</td></tr>`}).join('')||'<tr><td colspan="7" class="mu">لا نتائج</td></tr>'}</tbody></table></div>${tot>lim?`<button class="btn" style="margin-top:12px" onclick="lim+=100;vScan()">عرض المزيد (${tot-lim})</button>`:''}</div>`;liveSet()}
+
+/* خريطة القطاعات الحرارية */
+function vSec(){$('v').innerHTML=`<div class="${mk=='both'?'two':''}">${act().map(m=>{const d=D[m];if(!d)return loading;
+return `<div class="card"><h3>خريطة قطاعات ${MN[m]} (اضغط للتفاصيل)</h3><div class="heat">${d.sectors.map(x=>{const a=(.18+Math.min(Math.abs(x.chg)/3,1)*.6).toFixed(2),c=x.chg>=0?'47,212,122':'240,82,90';return `<div class="tile" style="background:rgba(${c},${a})" onclick="secGo('${x.name}')"><b>${x.name}</b><span dir="ltr">${sg(x.chg)}</span><small>${x.n} سهم</small></div>`}).join('')}</div></div>`}).join('')}</div>`}
+
+/* شريط المؤشرات */
+function drawTk(){$('tk').innerHTML=['sa','us'].map(m=>{const d=D[m];return d&&d.index?`<span><b>${m=='sa'?'تاسي':'S&P 500'}</b> ${fmt(d.index.price)} <span class="${cl(d.index.chg)}" dir="ltr">${sg(d.index.chg)}</span></span>`:''}).join('')}
+function render(){drawNav();drawSeg();drawTk();({home:vHome,scan:vScan,sec:vSec,news:vNews,rep:vRep,alr:vAlerts,stock:vStock})[view]();liveSet()}
+
+/* البحث المطوّر */
+const RC=()=>{try{return JSON.parse(ld('rc','[]'))}catch(e){return[]}};
+const openS0=openS;openS=function(sym){IT=null;const f=['sa','us'].map(m=>D[m]&&D[m].stocks.find(s=>s.sym==sym)).find(Boolean);sv('rc',JSON.stringify([{sym,name:f?f.name:sym},...RC().filter(x=>x.sym!=sym)].slice(0,6)));openS0(sym);if(rng=='1d')loadIT()};
+const hl=t=>{const q=$('q').value.trim();if(!q)return t;try{return t.replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>')}catch(e){return t}};
+function drawSR(a,h,keep){srL=a.slice(0,10);if(!keep){sri=srL.length?0:-1;srH=h||''}const box=$('sr');
+box.innerHTML=(srH?`<div class="mu" style="cursor:default">${srH}</div>`:'')+(srL.map((s,i)=>`<div class="${i==sri?'sel':''}" onmousedown="openS('${s.sym}')"><span>${hl(esc(s.name))}</span><span class="mu">${s.sym}${s.chg!=null?` • <span class="${cl(s.chg)}">${sg(s.chg)}</span>`:''}${s.m?` <small class="tag">${s.m.toUpperCase()}</small>`:''}</span></div>`).join('')||'<div class="mu" style="cursor:default">لا نتائج…</div>');box.style.display='block'}
+async function doSearch(){const q=$('q').value.trim(),ql=q.toLowerCase();if(!q){showRC();return}
+const seen=new Set(),loc=[];['sa','us'].forEach(m=>(D[m]?D[m].stocks:[]).forEach(s=>{if(s.name.toLowerCase().includes(ql)||s.code.toLowerCase().startsWith(ql)){loc.push({...s,m});seen.add(s.sym)}}));
+const sc=s=>(s.code.toLowerCase()==ql?2:0)+(s.name.toLowerCase().startsWith(ql)?1:0);loc.sort((a,b)=>sc(b)-sc(a));
+drawSR(loc);try{const r=await api('/api/search?q='+encodeURIComponent(q));if($('q').value.trim()==q)drawSR(loc.concat(r.filter(x=>!seen.has(x.sym))))}catch(e){}}
+function showRC(){const r=RC();if(r.length)drawSR(r,'بحثك الأخير');else $('sr').style.display='none'}
+$('q').onfocus=()=>{if(!$('q').value.trim())showRC()};
+$('q').onkeydown=e=>{if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();if(srL.length){sri=(sri+(e.key=='ArrowDown'?1:-1)+srL.length)%srL.length;drawSR(srL,'',true)}}else if(e.key=='Enter'&&srL[sri])openS(srL[sri].sym);else if(e.key=='Escape')$('sr').style.display='none'};
+
+/* اللحظي الأمريكي (Finnhub websocket - حد 50 سهم مجاناً) */
+let WS=null,subd=new Set();
+const FH=()=>ld('fh','');
+function setFH(){const k=prompt('الصق مفتاح Finnhub المجاني (finnhub.io ثم Dashboard). اتركه فاضي لإيقاف اللحظي:',FH());if(k===null)return;sv('fh',k.trim());if(WS){try{WS.close()}catch(e){}WS=null;subd=new Set()}liveSet()}
+const wantSyms=()=>{const w=new Set(),us=s=>s&&!s.endsWith('.SR')&&s[0]!='^';if(view=='stock'&&us(sel))w.add(sel);WL().filter(us).forEach(s=>w.add(s));if(view=='scan')VIS.forEach(s=>w.add(s));return[...w].slice(0,50)};
+function liveSet(){const b=$('fhb');if(b)b.textContent=FH()?'⚡ لحظي أمريكا: شغّال':'⚡ فعّل اللحظي الأمريكي';if(!FH()||typeof WebSocket=='undefined')return;
+if(!WS){try{WS=new WebSocket('wss://ws.finnhub.io?token='+FH())}catch(e){return}WS.onopen=()=>{subd=new Set();liveSet()};WS.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.type=='trade')m.data.forEach(t=>tick(t.s.replace('.','-'),t.p))}catch(e){}};WS.onclose=()=>{WS=null;subd=new Set();setTimeout(liveSet,5000)};return}
+if(WS.readyState!=1)return;const w=new Set(wantSyms());w.forEach(s=>{if(!subd.has(s))WS.send(JSON.stringify({type:'subscribe',symbol:s.replace('-','.')}))});subd.forEach(s=>{if(!w.has(s))WS.send(JSON.stringify({type:'unsubscribe',symbol:s.replace('-','.')}))});subd=w}
+function tick(s,p){const pc=PC[s],ch=pc?(p/pc-1)*100:null;
+if(view=='stock'&&s==sel&&ST&&ST.d&&$('lp')){ST.d.price=p;if(ch!=null)ST.d.chg=ch;$('lp').textContent=fmt(p);if(ch!=null){$('lc').textContent=(ch>=0?'▲ ':'▼ ')+sg(ch);$('lc').className=cl(ch)}$('lt').textContent='● لحظي (كل صفقة) • '+new Date().toLocaleTimeString('en-GB')}
+const a=$('r_'+s);if(a)a.textContent=fmt(p);const c=$('c_'+s);if(c&&ch!=null){c.textContent=sg(ch);c.className=cl(ch)}}
+
+render();refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);
 </script>
 </body>
 </html>

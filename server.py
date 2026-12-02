@@ -93,7 +93,7 @@ BA,بوينغ,الصناعة
 CAT,كاتربيلر,الصناعة"""
 
 
-import re, html, http.cookiejar
+import re, html, http.cookiejar, gzip
 
 SECT = {"Information Technology": "التقنية", "Financials": "المالية", "Health Care": "الرعاية الصحية",
         "Consumer Discretionary": "السلع الكمالية", "Consumer Staples": "السلع الأساسية", "Industrials": "الصناعة",
@@ -254,7 +254,7 @@ def analyze(row):
         return {"sym": sym, "code": code, "name": name or res["meta"].get("shortName") or code, "sector": sector,
                 "price": round(C[-1], 2), "chg": round((C[-1] / C[-2] - 1) * 100, 2), "vol": V[-1],
                 "value": round(C[-1] * V[-1]), "rsi": round(r, 1), "vr": round(vr, 2), "score": score,
-                "signal": sig(score), "pats": P, "closes": C[-30:], "ts": T[-30:]}
+                "signal": sig(score), "cap": CAP.get(code, ""), "pats": P, "closes": C[-30:], "ts": T[-30:]}
     except Exception:
         return None
 
@@ -310,6 +310,37 @@ def sp500():
         return []
 
 
+CAP = {}
+
+
+def wiki(slug, cap):
+    try:
+        req = urllib.request.Request(f"https://en.wikipedia.org/wiki/List_of_{slug}_companies", headers=UA)
+        t = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore")
+        out = []
+        for tr in t.split('id="constituents"')[1].split("</table>")[0].split("<tr>")[2:]:
+            td = [html.unescape(re.sub(r"<.*?>", "", x, flags=re.S)).strip() for x in re.findall(r"<td.*?>(.*?)</td>", tr, re.S)]
+            if len(td) >= 3 and td[0]:
+                sym = td[0].replace(".", "-")
+                CAP.setdefault(sym, cap)
+                out.append((sym, td[1], SECT.get(td[2], "أخرى"), "us"))
+        return out
+    except Exception:
+        return []
+
+
+def us_all():
+    """S&P 500 (كبيرة) + S&P 400 (متوسطة) + S&P 600 (صغيرة). للتخفيف: متغير US_TIERS في Render مثل LM"""
+    tiers, out, seen = os.environ.get("US_TIERS", "LMS"), [], set()
+    for slug, cap in (("S%26P_500", "L"), ("S%26P_400", "M"), ("S%26P_600", "S")):
+        if cap in tiers:
+            for r in wiki(slug, cap):
+                if r[0] not in seen:
+                    seen.add(r[0])
+                    out.append(r)
+    return out
+
+
 _sp = []
 
 
@@ -318,7 +349,7 @@ def universe(m):
         return load_symbols("sa") + disc
     base = load_symbols("us")
     if not _sp:
-        _sp.extend(sp500())
+        _sp.extend(us_all())
     ar = {r[0]: r for r in base}
     rows = [(r[0], ar[r[0]][1] if r[0] in ar else r[1], r[2], "us") for r in _sp]
     have = {r[0] for r in rows}
@@ -347,11 +378,46 @@ def cycle(m):
         st["upd"] = time.strftime("%H:%M:%S", time.gmtime(time.time() + 10800))
 
 
+from urllib.parse import urlencode
+
+TG_T, TG_C = os.environ.get("TG_TOKEN"), os.environ.get("TG_CHAT")
+TG_W = {x.strip() for x in os.environ.get("TG_WATCH", "").split(",") if x.strip()}
+sent, first = set(), {"sa": True, "us": True}
+
+
+def tg(text):
+    if not (TG_T and TG_C):
+        return
+    try:
+        data = urlencode({"chat_id": TG_C, "text": text}).encode()
+        urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{TG_T}/sendMessage", data=data), timeout=15)
+    except Exception:
+        pass
+
+
+def alerts_tg(m):
+    """يرسل لتلقرام التنبيهات القوية (وزن 3+) وأي تنبيه على أسهم TG_WATCH، مرة وحدة باليوم لكل نموذج."""
+    day, lines = time.strftime("%Y%m%d", time.gmtime(time.time() + 10800)), []
+    for s in list(store[m].values()):
+        for p in s["pats"]:
+            if p[1] == 0 or p[2] == "trend" or (abs(p[3]) < 3 and s["sym"] not in TG_W):
+                continue
+            k = (day, s["sym"], p[0])
+            if k in sent:
+                continue
+            sent.add(k)
+            lines.append(f"{'🟢' if p[1] > 0 else '🔴'} {'🇸🇦' if m == 'sa' else '🇺🇸'} {s['name']} ({s['sym']})\n{p[0]} | {s['chg']:+.2f}% | سيولة {s['vr']}x")
+    if not first[m] and lines:
+        tg("\n\n".join(lines[:8]))
+    first[m] = False
+
+
 def worker(m, every):
     did = False
     while True:
         try:
             cycle(m)
+            alerts_tg(m)
             if m == "sa" and not did:
                 did = True
                 discover()
@@ -395,7 +461,8 @@ def detail(sym):
             "lv": {"p": round(pv, 2), "r1": round(2 * pv - L[-1], 2), "s1": round(2 * pv - H[-1], 2),
                    "r2": round(pv + H[-1] - L[-1], 2), "s2": round(pv - H[-1] + L[-1], 2),
                    "h20": round(max(H[-20:]), 2), "l20": round(min(L[-20:]), 2)},
-            "vals": [round(x, 2) for x in C], "dates": [label(x[0]) for x in s]}
+            "vals": [round(x, 2) for x in C], "dates": [label(x[0]) for x in s],
+            "o": [round(x, 2) for x in O], "h": [round(x, 2) for x in H], "l": [round(x, 2) for x in L], "v": V}
 
 
 # ---------- القوائم المالية (تحتاج cookie + crumb من ياهو، وقد تفشل أحياناً) ----------
@@ -446,6 +513,33 @@ def search(q):
             for x in d.get("quotes", []) if x.get("quoteType") in ("EQUITY", "ETF", "INDEX")]
 
 
+def intraday(sym):
+    r = yget(f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(sym)}?range=1d&interval=5m", 5)["chart"]["result"][0]
+    off, q = r["meta"].get("gmtoffset", 0), r["indicators"]["quote"][0]
+    out = {"t": [], "o": [], "h": [], "l": [], "c": [], "v": []}
+    for i, t in enumerate(r.get("timestamp") or []):
+        c = q["close"][i]
+        if c is None:
+            continue
+        lt = time.gmtime(t + off)
+        out["t"].append(f"{lt.tm_hour:02d}:{lt.tm_min:02d}")
+        for k, kk in (("o", "open"), ("h", "high"), ("l", "low")):
+            out[k].append(q[kk][i] if q[kk][i] is not None else c)
+        out["c"].append(c)
+        out["v"].append(q["volume"][i] or 0)
+    return out
+
+
+def live(sym):
+    r = yget(f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(sym)}?range=1d&interval=1m", 5)["chart"]["result"][0]
+    mt = r["meta"]
+    p, pc = mt["regularMarketPrice"], mt.get("chartPreviousClose") or mt.get("previousClose")
+    t = time.gmtime(mt.get("regularMarketTime", time.time()) + 10800)
+    return {"price": round(p, 2), "chg": round((p / pc - 1) * 100, 2) if pc else 0, "hi": mt.get("regularMarketDayHigh"),
+            "lo": mt.get("regularMarketDayLow"), "vol": mt.get("regularMarketVolume"),
+            "time": f"{t.tm_hour:02d}:{t.tm_min:02d}:{t.tm_sec:02d}"}
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -463,6 +557,12 @@ class H(BaseHTTPRequestHandler):
                 out = fund(q["sym"])
             elif u.path == "/api/news":
                 out = news(q.get("sym") or q.get("q", ""))
+            elif u.path == "/api/intraday":
+                out = intraday(q["sym"])
+            elif u.path == "/api/quote":
+                out = live(q["sym"])
+            elif u.path == "/health":
+                out = "ok"
             elif u.path == "/api/search":
                 out = search(q.get("q", ""))
             else:
@@ -470,15 +570,21 @@ class H(BaseHTTPRequestHandler):
             body = open(os.path.join(HERE, "index.html"), "rb").read() if out is None else json.dumps(out, ensure_ascii=False).encode()
         except Exception as e:
             code, body = 500, json.dumps({"error": str(e)}).encode()
+        gz = len(body) > 1000 and "gzip" in self.headers.get("Accept-Encoding", "")
+        if gz:
+            body = gzip.compress(body, 5)
         self.send_response(code)
         self.send_header("Content-Type", ct)
+        if gz:
+            self.send_header("Content-Encoding", "gzip")
         self.end_headers()
         self.wfile.write(body)
 
 
 if __name__ == "__main__":
-    for m, ev in (("sa", 40), ("us", 150)):
+    for m, ev in (("sa", 40), ("us", 240)):
         threading.Thread(target=worker, args=(m, ev), daemon=True).start()
+    tg("✅ منصة PrivateAnalytics شغّالة وبتوصلك التنبيهات القوية هنا")
     port = int(os.environ.get("PORT", 8000))
     host = "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"
     print(f"الخادم شغّال على المنفذ {port}")
