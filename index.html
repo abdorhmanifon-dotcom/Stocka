@@ -68,7 +68,21 @@ a.more{color:var(--gold);font-size:13px;display:inline-block;margin-top:10px;tex
 .tool:hover{background:#222c55}
 @media (max-width:1100px){.grid3,.row2,.grid3b{grid-template-columns:1fr}}
 @media (max-width:760px){.app{grid-template-columns:1fr}aside{flex-direction:row;overflow-x:auto;padding:10px;align-items:center}.logo,.vip{display:none}nav{display:flex;gap:4px}nav button{white-space:nowrap}main{padding:14px}}
-.mu{color:var(--mute);font-size:12px}.tw{max-height:420px;overflow:auto}th{position:sticky;top:0;background:var(--panel)}.breadth{height:8px;border-radius:4px;background:var(--down);margin-top:14px;overflow:hidden}.breadth i{display:block;height:100%;background:var(--up)}.head{flex-wrap:wrap}</style>
+.mu{color:var(--mute);font-size:12px}.tw{max-height:420px;overflow:auto}th{position:sticky;top:0;background:var(--panel)}.breadth{height:8px;border-radius:4px;background:var(--down);margin-top:14px;overflow:hidden}.breadth i{display:block;height:100%;background:var(--up)}.head{flex-wrap:wrap}.top{flex-wrap:wrap}.search{position:relative}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{background:none;border:0;color:var(--text);padding:9px 14px;font:inherit;cursor:pointer}.seg button.on{background:var(--gold);color:#1b1608;font-weight:600}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.chip{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:20px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}.chip.on{background:var(--gold);color:#1b1608;border-color:var(--gold)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}@media(max-width:1300px){.two{grid-template-columns:1fr}}
+.mb{display:flex;flex-direction:column;gap:14px;min-width:0}main h2{font-size:21px;color:var(--gold)}.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:1100px){.grid2{grid-template-columns:1fr}}
+.li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #1a2850;cursor:pointer;font-size:14px}.li:hover{background:#142450}
+.sr{display:none;position:absolute;top:calc(100% + 6px);inset-inline:0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;z-index:20;max-height:340px;overflow:auto}.sr div{padding:10px 16px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}.sr div:hover{background:#1b2d63}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.stats>div{background:var(--panel2);border-radius:10px;padding:10px 12px}.stats b{display:block;font-size:17px;margin-top:2px;font-variant-numeric:tabular-nums}
+.nw{display:block;padding:12px 0;border-bottom:1px solid #1a2850;color:var(--text);text-decoration:none}.nw b{display:block;font-weight:500;margin-bottom:4px;line-height:1.5;direction:ltr;text-align:left}
+.tag{background:#1b2d63;border-radius:4px;padding:1px 5px;font-size:11px;margin-inline-start:6px}.clk{cursor:pointer}.rep p{line-height:1.9;margin:8px 0}
+.rng{height:8px;border-radius:4px;background:#22335f;position:relative;margin:10px 0}.rng i{position:absolute;top:-3px;width:4px;height:14px;background:var(--gold);border-radius:2px}
+.card .bar{grid-template-columns:130px 1fr 70px}.kpi svg{height:auto}
+@media print{aside,.top,.chips,.btn{display:none!important}.app{display:block}body{background:#fff;color:#000}.card{border-color:#999;background:#fff}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -78,96 +92,127 @@ a.more{color:var(--gold);font-size:13px;display:inline-block;margin-top:10px;tex
     <b>PrivateAnalytics</b><span>تحليلات الأسهم</span>
   </div>
   <nav id="nav"></nav>
-  <div class="vip">
-    <small>👑 مرحباً بك، مستثمر مميز</small>
-    <div class="plan">الخطة الاحترافية</div>
-    <div class="d">تاريخ الانتهاء: 31-12-2026</div>
-  </div>
+  <div class="vip"><small>👑 مرحباً بك، مستثمر مميز</small><div class="d" style="margin-top:8px">بيانات ياهو متأخرة قليلاً، والإشارات ليست توصية استثمارية.</div></div>
 </aside>
 <main>
   <div class="top">
-    <label class="search"><span aria-hidden="true">🔍</span><input id="q" placeholder="ابحث عن سهم، قطاع أو مؤشر..." aria-label="بحث"></label>
+    <label class="search"><span aria-hidden="true">🔍</span><input id="q" placeholder="ابحث عن أي سهم (سعودي أو أمريكي) بالاسم أو الرمز..." aria-label="بحث" autocomplete="off"><div id="sr" class="sr"></div></label>
+    <div class="seg" id="seg"></div>
     <div class="sp" id="st" style="color:var(--mute);font-size:12px;text-align:center"></div>
-    <span class="bell" aria-label="التنبيهات">🔔</span>
-    <div class="avatar" aria-hidden="true">م</div>
+    <span class="bell" aria-hidden="true">🔔</span><div class="avatar" aria-hidden="true">م</div>
   </div>
-
-  <section class="grid3" id="kpis"></section>
-
-  <section class="row2">
-    <div class="card">
-      <div class="head"><h3>ماسح الأسهم</h3><span class="mu" id="cnt"></span><select id="sigf" aria-label="الإشارة"><option value="all">كل الإشارات</option><option value="شراء">شراء</option><option value="بيع">بيع</option><option value="محايد">محايد</option></select></div>
-      <div class="tw"><table><thead><tr><th>السهم</th><th>التغير %</th><th>السعر</th><th>الإشارة</th></tr></thead><tbody id="tb"></tbody></table></div>
-      
-    </div>
-    <div class="card">
-      <div class="head"><h3>أداء السوق خلال 30 يوم</h3>
-        <select id="mkt" aria-label="السوق"><option value="tasi">السعودية</option><option value="sp">أمريكا</option></select></div>
-      <div class="chart"><svg id="main" viewBox="0 0 560 280"></svg></div>
-    </div>
-  </section>
-
-  <section class="grid3b">
-    <div class="card"><h3>أبرز التنبيهات</h3><div id="al"></div></div>
-    <div class="card"><h3>أقوى القطاعات أداءً</h3><div id="sec"></div></div>
-    <div class="card"><h3>أدوات سريعة</h3>
-      <button class="tool">تحليل سهم <span>📈</span></button>
-      <button class="tool">مقارنة الأسهم <span>⚖</span></button>
-      <button class="tool">تقرير السوق <span>📄</span></button>
-    </div>
-  </section>
+  <div id="v"></div>
 </main>
 </div>
 <script>
-const $=id=>document.getElementById(id);
-const fmt=(n,d=2)=>Number(n).toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d});
+const $=i=>document.getElementById(i);
+const fmt=(n,d=2)=>n==null?'—':Number(n).toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sg=n=>(n>=0?'+':'')+fmt(n)+'%';
-let D=null,filt='all';
+const fv=n=>n==null?'—':n>=1e9?fmt(n/1e9)+'B':n>=1e6?fmt(n/1e6)+'M':n>=1e3?fmt(n/1e3,1)+'K':fmt(n,0);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cl=n=>n>=0?'up':'down';
+const ago=t=>{const m=Math.max(1,Math.round((Date.now()/1000-t)/60));return m<60?`منذ ${m} د`:m<1440?`منذ ${Math.round(m/60)} س`:`منذ ${Math.round(m/1440)} يوم`};
+const ld=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const api=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()};
+const MN={sa:'السعودية',us:'أمريكا'};
+let mk=ld('mk','sa'),view='home',prev='home',tab='up',secf='',sel='',rng='3mo',D={},ST=null,NW={};
+const act=()=>mk=='both'?['sa','us']:[mk];
+const loading='<div class="card mu">جاري التحميل…</div>';
 
-const items=[["الرئيسية","⌂"],["ماسح الأسهم","◎"],["التحليلات المتقدمة","✦"],["القطاعات والأسواق","▦"],["التنبيهات","🔔"],["التقارير","📄"],["الإعدادات","⚙"]];
-const nav=$('nav');
-items.forEach((it,i)=>{const b=document.createElement('button');b.innerHTML='<span class="ico">'+it[1]+'</span>'+it[0];if(i==0)b.className='on';
-b.onclick=()=>{nav.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')};nav.appendChild(b)});
+const NAV=[['home','الرئيسية','⌂'],['scan','ماسح الأسهم','◎'],['sec','القطاعات','▦'],['news','الأخبار','📰'],['rep','التقارير','📄']];
+function drawNav(){$('nav').innerHTML=NAV.map(n=>`<button class="${view==n[0]?'on':''}" onclick="go('${n[0]}')"><span class="ico">${n[2]}</span>${n[1]}</button>`).join('')}
+function drawSeg(){$('seg').innerHTML=[['sa','السعودية'],['us','أمريكا'],['both','الاثنين']].map(s=>`<button class="${mk==s[0]?'on':''}" onclick="setMk('${s[0]}')">${s[1]}</button>`).join('')}
+function setMk(m){mk=m;sv('mk',m);secf='';if(view=='stock')view='home';render()}
+function go(v){view=v;if(v!='scan')secf='';render()}
+function render(){drawNav();drawSeg();({home:vHome,scan:vScan,sec:vSec,news:vNews,rep:vRep,stock:vStock})[view]()}
 
-function spark(id,vals,up){const mn=Math.min(...vals),mx=Math.max(...vals),c=up?'#2fd47a':'#f0525a';
-const p=vals.map((y,i)=>[i/(vals.length-1)*300,60-((y-mn)/((mx-mn)||1))*54]);
-const l=p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
-$(id).innerHTML=`<defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${l} L300 64 L0 64Z" fill="url(#g${id})"/><path d="${l}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/>`}
+/* رسم بياني تفاعلي */
+const CH={};
+function area(id,vals,dates,H=250){
+const W=560,L=8,R=64,T=18,B=26,mn=Math.min(...vals),mx=Math.max(...vals),pd=(mx-mn)*.12||1,lo=mn-pd,hi=mx+pd;
+const X=i=>L+i/(vals.length-1)*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+const P=vals.map((v,i)=>[X(i),Y(v)]);CH[id]={vals,dates,P,W};
+const ln=P.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');
+let g='';for(let i=0;i<4;i++){const y=T+i*(H-T-B)/3;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#22335f" stroke-dasharray="3 4"/><text x="${W-R+6}" y="${y+4}" fill="#8d9ab8" font-size="11">${fmt(hi-i*(hi-lo)/3,hi>1000?0:2)}</text>`}
+let x='';[0,.33,.66,1].forEach(f=>{const i=Math.round(f*(vals.length-1));x+=`<text x="${X(i)}" y="${H-8}" fill="#8d9ab8" font-size="11" text-anchor="middle">${dates[i]}</text>`});
+const up=vals[vals.length-1]>=vals[0],c=up?'#d9b46a':'#f0525a';
+return `<svg viewBox="0 0 ${W} ${H}" onpointermove="hv(event,this,'${id}')" style="touch-action:pan-y"><defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity=".02"/></linearGradient></defs>${g}${x}<path d="${ln}L${P[P.length-1][0]} ${H-B}L${P[0][0]} ${H-B}Z" fill="url(#g${id})"/><path d="${ln}" fill="none" stroke="${c}" stroke-width="2"/><line id="${id}l" y1="${T}" y2="${H-B}" stroke="#8d9ab8" opacity="0"/><circle id="${id}c" r="4" fill="#e8c77f" opacity="0"/><text id="${id}t" y="13" font-size="12" fill="#f1ece0" font-weight="700" text-anchor="middle"></text></svg>`}
+function hv(e,svg,id){const c=CH[id],r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*c.W;let b=0,bd=1e9;c.P.forEach((p,i)=>{const d=Math.abs(p[0]-x);if(d<bd){bd=d;b=i}});const p=c.P[b];
+const o=$(id+'c');o.setAttribute('cx',p[0]);o.setAttribute('cy',p[1]);o.setAttribute('opacity',1);const l=$(id+'l');l.setAttribute('x1',p[0]);l.setAttribute('x2',p[0]);l.setAttribute('opacity',.5);
+const t=$(id+'t');t.textContent=fmt(c.vals[b])+'  •  '+c.dates[b];t.setAttribute('x',Math.min(Math.max(p[0],95),c.W-110))}
 
-function kpis(){
-const st=D.stocks,up=st.filter(s=>s.chg>0).length,dn=st.filter(s=>s.chg<0).length,pct=Math.round(up/st.length*100);
-const ix=(t,k,id)=>{const c=D.charts[k];return c?`<div class="card kpi"><div class="l">${t}</div><div class="v">${fmt(c.price)}</div><div class="${c.chg>=0?'up':'down'}">${c.chg>=0?'▲':'▼'} ${sg(c.chg)}</div><svg id="${id}" viewBox="0 0 300 64" preserveAspectRatio="none"></svg></div>`:`<div class="card kpi"><div class="l">${t}</div><div class="v">—</div></div>`};
-$('kpis').innerHTML=`<div class="card kpi"><div class="l">اتساع السوق (صاعد / هابط)</div><div class="v"><span class="up">${up}</span> / <span class="down">${dn}</span></div><div class="l">من ${st.length} سهم</div><div class="breadth"><i style="width:${pct}%"></i></div></div>`+ix('مؤشر السوق الأمريكي (S&P 500)','sp','s1')+ix(D.charts.tasi&&D.charts.tasi.approx?'مؤشر تقريبي للأسهم المفحوصة (بديل تاسي)':'سوق السعودية (TASI)','tasi','s2');
-if(D.charts.sp)spark('s1',D.charts.sp.vals,D.charts.sp.chg>=0);
-if(D.charts.tasi)spark('s2',D.charts.tasi.vals,D.charts.tasi.chg>=0)}
+/* الرئيسية */
+const lst=(t,a,f)=>`<div class="card"><h3>${t}</h3>${a.map(s=>`<div class="li" onclick="openS('${s.sym}')"><span>${esc(s.name)}</span><span class="${cl(s.chg)}" dir="ltr">${f(s)}</span></div>`).join('')}</div>`;
+function blk(m){const d=D[m];if(!d)return loading;
+const s=d.stocks,up=s.filter(x=>x.chg>0).length,dn=s.filter(x=>x.chg<0).length,ix=d.index,top=(k,n,desc=true)=>[...s].sort((a,b)=>desc?b[k]-a[k]:a[k]-b[k]).slice(0,n);
+const mx=Math.max(...d.sectors.map(x=>Math.abs(x.chg)),.01);
+return `<div class="mb"><h2>${MN[m]}${ix&&ix.approx?' <small class="mu">(مؤشر تقريبي)</small>':''}</h2>
+<div class="grid2">${ix?`<div class="card kpi"><div class="l">المؤشر • آخر 30 يوم</div><div class="v">${fmt(ix.price)} <small class="${cl(ix.chg)}" style="font-size:16px">${ix.chg>=0?'▲':'▼'} ${sg(ix.chg)}</small></div>${area('ix'+m,ix.vals,ix.dates,210)}</div>`:'<div class="card mu">المؤشر غير متاح</div>'}
+<div class="card kpi"><div class="l">اتساع السوق</div><div class="v"><span class="up">${up}</span> / <span class="down">${dn}</span></div><div class="l">${s.length} سهم</div><div class="breadth"><i style="width:${Math.round(up/s.length*100)}%"></i></div>
+<h3 style="margin-top:16px">أبرز التنبيهات</h3>${d.alerts.length?d.alerts.slice(0,4).map(a=>`<div class="al clk" onclick="openS('${a.sym}')"><span class="b">🔔</span><span>${esc(a.text)}</span></div>`).join(''):'<div class="mu">لا توجد تنبيهات</div>'}</div></div>
+<div class="grid3">${lst('الأعلى ارتفاعاً',top('chg',5),x=>sg(x.chg))}${lst('الأعلى هبوطاً',top('chg',5,false),x=>sg(x.chg))}${lst('الأعلى حجماً',top('vol',5),x=>fv(x.vol))}</div>
+<div class="card"><h3>أقوى القطاعات</h3>${d.sectors.slice(0,4).map(x=>`<div class="bar clk" onclick="secGo('${x.name}')"><span>${x.name}</span><i style="width:${Math.max(6,Math.abs(x.chg)/mx*100)}%"></i><span class="${cl(x.chg)}" dir="ltr">${sg(x.chg)}</span></div>`).join('')}</div></div>`}
+function vHome(){$('v').innerHTML=`<div class="${mk=='both'?'two':''}">${act().map(blk).join('')}</div>`}
 
-function table(){const q=$('q').value.trim();
-let l=D.stocks.filter(s=>(filt=='all'||s.signal==filt)&&(!q||s.name.includes(q)||s.code.includes(q)||s.sector.includes(q))).sort((a,b)=>b.chg-a.chg);
-$('cnt').textContent=l.length+' سهم';
-$('tb').innerHTML=l.map(s=>{const buy=s.signal=="شراء",sell=s.signal=="بيع",cl=buy?'up':sell?'down':'';return `<tr><td class="n"><span class="dot"></span>${s.name} <small class="mu">${s.code}</small></td><td class="${s.chg>=0?'up':'down'}" dir="ltr" style="text-align:right">${sg(s.chg)}</td><td dir="ltr" style="text-align:right">${fmt(s.price)}</td><td class="${cl}">${buy?'▲ ':sell?'▼ ':'• '}${s.signal}</td></tr>`}).join('')}
+/* الماسح */
+const TABS=[['up','الأكثر ارتفاعاً'],['dn','الأكثر هبوطاً'],['vol','الأعلى حجماً'],['val','الأعلى قيمة تداول'],['buy','إشارة شراء'],['sell','إشارة بيع']];
+function vScan(){let l=act().flatMap(m=>(D[m]?D[m].stocks:[]).map(s=>({...s,m})));
+if(secf)l=l.filter(s=>s.sector==secf);
+if(tab=='buy')l=l.filter(s=>s.signal=='شراء');if(tab=='sell')l=l.filter(s=>s.signal=='بيع');
+const k={up:['chg',1],dn:['chg',-1],vol:['vol',1],val:['value',1],buy:['chg',1],sell:['chg',-1]}[tab];
+l.sort((a,b)=>k[1]*(b[k[0]]-a[k[0]]));
+$('v').innerHTML=`<div class="head"><h2>ماسح الأسهم</h2><span class="mu">${l.length} سهم</span></div>
+<div class="chips">${TABS.map(t=>`<button class="chip ${tab==t[0]?'on':''}" onclick="tab='${t[0]}';vScan()">${t[1]}</button>`).join('')}${secf?`<button class="chip on" onclick="secf='';vScan()">القطاع: ${secf} ✕</button>`:''}</div>
+<div class="card"><div class="tw"><table><thead><tr><th>السهم</th><th>السعر</th><th>التغير</th><th>الحجم</th><th>القيمة</th><th>RSI</th><th>الإشارة</th></tr></thead><tbody>${l.map(s=>{const b=s.signal=='شراء',e=s.signal=='بيع';return `<tr class="clk" onclick="openS('${s.sym}')"><td class="n"><span class="dot"></span>${esc(s.name)} <small class="mu">${s.code}</small>${mk=='both'?`<small class="tag">${s.m.toUpperCase()}</small>`:''}</td><td dir="ltr" style="text-align:right">${fmt(s.price)}</td><td class="${cl(s.chg)}" dir="ltr" style="text-align:right">${sg(s.chg)}</td><td>${fv(s.vol)}</td><td>${fv(s.value)}</td><td>${s.rsi}</td><td class="${b?'up':e?'down':''}">${b?'▲ ':e?'▼ ':'• '}${s.signal}</td></tr>`}).join('')||'<tr><td colspan="7" class="mu">لا نتائج</td></tr>'}</tbody></table></div></div>`}
 
-function main(){const c=D.charts[$('mkt').value];if(!c){$('main').innerHTML='';return}
-const d=c.vals,mn=Math.min(...d),mx=Math.max(...d),pad=(mx-mn)*.1||1,lo=mn-pad,hi=mx+pad;
-const W=560,H=280,L=20,R=70,T=20,B=40;
-const Y=v=>H-B-((v-lo)/(hi-lo))*(H-B-T-30)-10;
-const P=d.map((y,i)=>[L+i/(d.length-1)*(W-L-R),Y(y)]);
-const line=P.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
-let g='';for(let i=0;i<5;i++){const y=T+i*(H-B-T)/4,val=hi-i*(hi-lo)/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#22335f" stroke-dasharray="3 4"/><text x="${W-R+8}" y="${y+4}" fill="#8d9ab8" font-size="12">${Math.round(val).toLocaleString('en')}</text>`}
-let x='';[0,.33,.66,1].forEach(f=>{const i=Math.round(f*(d.length-1));x+=`<text x="${P[i][0]}" y="${H-12}" fill="#8d9ab8" font-size="12" text-anchor="middle">${c.dates[i]}</text>`});
-const last=P[P.length-1];
-$('main').innerHTML=`<defs><linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b46a" stop-opacity=".55"/><stop offset="1" stop-color="#d9b46a" stop-opacity=".02"/></linearGradient></defs>${g}${x}<path d="${line} L${last[0]} ${H-B} L${P[0][0]} ${H-B}Z" fill="url(#gm)"/><path d="${line}" fill="none" stroke="#d9b46a" stroke-width="2.2"/>${P.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="2.6" fill="#e8c77f"/>`).join('')}<rect x="${last[0]-60}" y="${last[1]-38}" width="92" height="26" rx="6" fill="#e8c77f"/><text x="${last[0]-14}" y="${last[1]-20}" text-anchor="middle" fill="#1b1608" font-weight="700" font-size="13">${fmt(c.price)}</text>`}
+/* القطاعات */
+function secGo(n){secf=n;tab='up';view='scan';render()}
+function vSec(){$('v').innerHTML=`<div class="${mk=='both'?'two':''}">${act().map(m=>{const d=D[m];if(!d)return loading;const mx=Math.max(...d.sectors.map(x=>Math.abs(x.chg)),.01);
+return `<div class="card"><h3>قطاعات ${MN[m]} (اضغط للتفاصيل)</h3>${d.sectors.map(x=>`<div class="bar clk" onclick="secGo('${x.name}')"><span>${x.name} <small class="mu">${x.n}</small></span><i style="width:${Math.max(6,Math.abs(x.chg)/mx*100)}%;${x.chg<0?'background:var(--down)':''}"></i><span class="${cl(x.chg)}" dir="ltr">${sg(x.chg)}</span></div>`).join('')}</div>`}).join('')}</div>`}
 
-function side(){
-const top=D.sectors.slice(0,3),m=Math.max(...top.map(s=>Math.abs(s.chg)),.01);
-$('sec').innerHTML=top.map(s=>`<div class="bar"><span>${s.name}</span><i style="width:${Math.max(8,Math.abs(s.chg)/m*100)}%"></i><span class="${s.chg>=0?'up':'down'}" dir="ltr">${sg(s.chg)}</span></div>`).join('');
-$('al').innerHTML=D.alerts.length?D.alerts.map(a=>`<div class="al"><span class="b">🔔</span><span>${a.text}</span><span class="t">اليوم</span></div>`).join(''):'<div class="mu">لا توجد تنبيهات حالياً</div>'}
+/* الأخبار */
+async function gn(key,url){if(NW[key]&&Date.now()-NW[key].t<300000)return NW[key].d;const d=await api(url);NW[key]={t:Date.now(),d};return d}
+const nl=a=>a.length?a.map(n=>`<a class="nw" href="${esc(n.link)}" target="_blank" rel="noopener"><b>${esc(n.title)}</b><span class="mu">${esc(n.pub)} • ${ago(n.t)}</span></a>`).join(''):'<div class="mu">لا توجد أخبار حالياً</div>';
+async function vNews(){$('v').innerHTML=loading;const q={sa:'Saudi Tadawul stocks',us:'US stock market'};
+const h=await Promise.all(act().map(async m=>{let a=[];try{a=await gn(m,'/api/news?q='+encodeURIComponent(q[m]))}catch(e){}return `<div class="card"><h3>أخبار ${MN[m]}</h3>${nl(a)}</div>`}));
+if(view=='news')$('v').innerHTML=`<div class="${mk=='both'?'two':''}">${h.join('')}</div><div class="mu" style="margin-top:8px">الأخبار من ياهو فاينانس وأغلبها بالإنجليزية.</div>`}
 
-function paint(){kpis();table();main();side();$('st').textContent='آخر تحديث: '+D.updated}
-async function load(){try{const r=await fetch('/api/data');if(!r.ok)throw 0;D=await r.json();paint()}catch(e){$('st').textContent='تعذر جلب البيانات، تأكد أن server.py شغّال وأن الإنترنت متصل'}}
-$('q').addEventListener('input',()=>D&&table());
-$('sigf').onchange=e=>{filt=e.target.value;D&&table()};
-$('mkt').onchange=()=>D&&main();
-load();setInterval(load,60000);
+/* التقارير */
+function vRep(){$('v').innerHTML=`<div class="head"><h2>تقرير السوق</h2><button class="btn" onclick="print()">طباعة / حفظ PDF</button></div>`+act().map(m=>{const d=D[m];if(!d)return loading;
+const s=d.stocks,up=s.filter(x=>x.chg>0).length,dn=s.filter(x=>x.chg<0).length,ix=d.index,sc=d.sectors,byc=[...s].sort((a,b)=>b.chg-a.chg),buy=s.filter(x=>x.signal=='شراء').length,sell=s.filter(x=>x.signal=='بيع').length;
+const row=x=>`<div class="li" onclick="openS('${x.sym}')"><span>${esc(x.name)}</span><span class="${cl(x.chg)}" dir="ltr">${sg(x.chg)}</span></div>`;
+return `<div class="card rep"><h3>${MN[m]} • ${d.updated}</h3><p>${ix?`المؤشر عند ${fmt(ix.price)} بتغير ${sg(ix.chg)}. `:''}من ${s.length} سهم مفحوص، ${up} صاعد مقابل ${dn} هابط. أقوى القطاعات ${sc[0].name} (${sg(sc[0].chg)}) وأضعفها ${sc[sc.length-1].name} (${sg(sc[sc.length-1].chg)}). الإشارات الفنية: ${buy} شراء و${sell} بيع. ${d.alerts.length?`ظهر ${d.alerts.length} تنبيه، أبرزها: ${esc(d.alerts[0].text)}.`:''}</p>
+<div class="grid2"><div><h3>أكبر الرابحين</h3>${byc.slice(0,5).map(row).join('')}</div><div><h3>أكبر الخاسرين</h3>${byc.slice(-5).reverse().map(row).join('')}</div></div><p class="mu">هذا ملخص آلي من بيانات متأخرة قليلاً وليس توصية استثمارية.</p></div>`}).join('')}
+
+/* تفاصيل السهم */
+function openS(sym){if(view!='stock')prev=view;view='stock';sel=sym;ST=null;$('sr').style.display='none';render();loadStock()}
+async function loadStock(){const s=sel;try{const [d,n]=await Promise.all([api('/api/stock?sym='+encodeURIComponent(s)),api('/api/news?sym='+encodeURIComponent(s)).catch(()=>[])]);if(s==sel)ST={d,n}}catch(e){if(s==sel)ST={err:1}}if(view=='stock')vStock()}
+function vStock(){const back=`<button class="chip" onclick="go(prev)">→ رجوع</button>`;
+if(!ST){$('v').innerHTML=back+loading;return}
+if(ST.err){$('v').innerHTML=back+'<div class="card mu">تعذر جلب بيانات هذا السهم.</div>';return}
+const d=ST.d,N={'1mo':22,'3mo':66,'1y':9999}[rng],vals=d.vals.slice(-N),dt=d.dates.slice(-N),b=d.signal=='شراء',e=d.signal=='بيع';
+const pos=d.hi52&&d.lo52?Math.round((d.price-d.lo52)/(d.hi52-d.lo52)*100):50;
+const S=[['الإغلاق السابق',fmt(d.prev)],['أدنى اليوم',fmt(d.lo)],['أعلى اليوم',fmt(d.hi)],['أدنى 52 أسبوع',fmt(d.lo52)],['أعلى 52 أسبوع',fmt(d.hi52)],['حجم التداول',fv(d.vol)],['متوسط الحجم (20 يوم)',fv(d.avgvol)],['قيمة التداول',fv(d.value)],['RSI (14)',d.rsi],['متوسط 20 يوم',fmt(d.sma20)],['متوسط 50 يوم',fmt(d.sma50)]];
+$('v').innerHTML=`${back}<div class="head" style="margin-top:12px"><div><h2>${esc(d.name)}</h2><span class="mu">${d.sym} • ${esc(d.exch)} • ${d.cur}</span></div><div style="text-align:end"><div class="big">${fmt(d.price)}</div><div class="${cl(d.chg)}" dir="ltr">${d.chg>=0?'▲':'▼'} ${sg(d.chg)}</div></div></div>
+<div class="card"><div class="chips">${[['1mo','شهر'],['3mo','3 أشهر'],['1y','سنة']].map(r=>`<button class="chip ${rng==r[0]?'on':''}" onclick="rng='${r[0]}';vStock()">${r[1]}</button>`).join('')}</div>${area('sk',vals,dt,280)}</div>
+<div class="card" style="margin-top:14px"><h3>نطاق 52 أسبوع</h3><div class="rng"><i style="inset-inline-start:${Math.min(98,Math.max(0,pos))}%"></i></div><div class="head mu"><span>${fmt(d.lo52)}</span><span>${fmt(d.hi52)}</span></div></div>
+<div class="stats" style="margin-top:14px">${S.map(x=>`<div><span class="mu">${x[0]}</span><b dir="ltr" style="text-align:start">${x[1]}</b></div>`).join('')}</div>
+<div class="card" style="margin-top:14px"><h3>الإشارة الفنية: <span class="${b?'up':e?'down':''}">${d.signal}</span></h3>${d.why.map(w=>`<div class="li" style="cursor:default">${w}</div>`).join('')}<div class="mu" style="margin-top:8px">حسابات آلية بسيطة وليست توصية استثمارية.</div></div>
+<div class="card" style="margin-top:14px"><h3>أخبار السهم</h3>${nl(ST.n)}</div>`}
+
+/* البحث */
+let tq;$('q').oninput=()=>{clearTimeout(tq);tq=setTimeout(doSearch,250)};
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('sr').style.display='none'});
+async function doSearch(){const q=$('q').value.trim(),ql=q.toLowerCase(),box=$('sr');if(!q){box.style.display='none';return}
+const seen=new Set(),loc=[];['sa','us'].forEach(m=>(D[m]?D[m].stocks:[]).forEach(s=>{if(s.name.toLowerCase().includes(ql)||s.code.toLowerCase()==ql||s.code.toLowerCase().startsWith(ql)){loc.push(s);seen.add(s.sym)}}));
+const draw=a=>{box.innerHTML=a.slice(0,10).map(s=>`<div onmousedown="openS('${s.sym}')"><span>${esc(s.name)}</span><span class="mu">${s.sym}${s.chg!=null?` • <span class="${cl(s.chg)}">${sg(s.chg)}</span>`:''}</span></div>`).join('')||'<div class="mu">جاري البحث…</div>';box.style.display='block'};
+draw(loc);try{const r=await api('/api/search?q='+encodeURIComponent(q));if($('q').value.trim()==q)draw(loc.concat(r.filter(x=>!seen.has(x.sym))))}catch(e){}}
+
+/* التحديث التلقائي */
+async function refresh(){await Promise.all(['sa','us'].map(m=>api('/api/market?m='+m).then(d=>{D[m]=d;if(view!='stock'&&view!='news')render()}).catch(()=>{})));
+const u=act().map(m=>D[m]&&D[m].updated).filter(Boolean);$('st').textContent=u.length?'آخر تحديث: '+u[0]:'جاري جلب البيانات…';if(view=='stock')loadStock()}
+render();refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);
 </script>
 </body>
 </html>
