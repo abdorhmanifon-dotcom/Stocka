@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""PrivateAnalytics - يشغّل لوحة تحليلات الأسهم على جهازك. الأمر: python3 server.py
-ثم افتح http://localhost:8000 . لا يحتاج تثبيت أي مكتبات."""
+"""PrivateAnalytics - لوحة تحليلات الأسهم. بدون أي مكتبات خارجية.
+محلياً: python3 server.py ثم http://localhost:8000
+على Render: Start Command = python server.py"""
 import json, os, time, threading, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 UA = {"User-Agent": "Mozilla/5.0"}
-TTL = 60  # ثواني بين كل تحديث للبيانات
+TTL = 60
 MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"]
 
-# الرمز,الاسم,القطاع  (أضف أي سهم جديد في ملف symbols.txt بنفس الصيغة أو الرمز فقط)
+# الرمز,الاسم,القطاع  (أضف أسهم جديدة في ملف symbols.txt بنفس الصيغة أو الرمز فقط)
 BUILTIN = """2222,أرامكو السعودية,الطاقة
 2223,لوبريف,الطاقة
 2380,بترو رابغ,الطاقة
@@ -84,8 +85,12 @@ def fetch(sym, rng):
 def series(res):
     ts = res.get("timestamp") or []
     q = res["indicators"]["quote"][0]
-    out = [(t, c, v or 0) for t, c, v in zip(ts, q["close"], q["volume"]) if c is not None]
-    return out
+    return [(t, c, v or 0) for t, c, v in zip(ts, q["close"], q["volume"]) if c is not None]
+
+
+def label(t):
+    lt = time.gmtime(t)
+    return f"{lt.tm_mday} {MONTHS[lt.tm_mon - 1]}"
 
 
 def rsi(c, n=14):
@@ -123,8 +128,10 @@ def analyze(row):
             alerts.append({"score": 2, "text": f"اختراق أعلى سعر في 20 يوم لسهم {name}"})
         elif price < min(c[-21:-1]):
             alerts.append({"score": 2, "text": f"كسر أدنى سعر في 20 يوم لسهم {name}"})
-        return {"code": code, "name": name, "sector": sector, "price": round(price, 2),
-                "chg": round(chg, 2), "vol": v[-1], "rsi": round(r, 1), "signal": sig}, alerts
+        stock = {"code": code, "name": name, "sector": sector, "price": round(price, 2),
+                 "chg": round(chg, 2), "vol": v[-1], "rsi": round(r, 1), "signal": sig,
+                 "closes": c[-30:], "ts": [x[0] for x in s][-30:]}
+        return stock, alerts
     except Exception:
         return None, []
 
@@ -132,12 +139,19 @@ def analyze(row):
 def index(sym):
     s = series(fetch(sym, "2mo"))[-30:]
     c = [x[1] for x in s]
-    dates = []
-    for t, _, _ in s:
-        lt = time.gmtime(t)
-        dates.append(f"{lt.tm_mday} {MONTHS[lt.tm_mon - 1]}")
     return {"price": round(c[-1], 2), "chg": round((c[-1] / c[-2] - 1) * 100, 2),
-            "vals": [round(x, 2) for x in c], "dates": dates}
+            "vals": [round(x, 2) for x in c], "dates": [label(x[0]) for x in s]}
+
+
+def proxy(stocks):
+    """مؤشر تقريبي (متوسط متساوي الأوزان) يُستخدم إذا تعذّر جلب تاسي من ياهو."""
+    full = [x for x in stocks if len(x.get("closes", [])) >= 30]
+    if not full:
+        return None
+    vals = [sum(x["closes"][i] / x["closes"][0] for x in full) / len(full) * 100 for i in range(30)]
+    return {"price": round(vals[-1], 2), "chg": round((vals[-1] / vals[-2] - 1) * 100, 2),
+            "vals": [round(v, 2) for v in vals], "dates": [label(t) for t in full[0]["ts"]],
+            "approx": True}
 
 
 def build():
@@ -149,15 +163,30 @@ def build():
     sec = {}
     for s in stocks:
         sec.setdefault(s["sector"], []).append(s["chg"])
-    sectors = sorted(({"name": k, "chg": round(sum(v) / len(v), 2)} for k, v in sec.items()), key=lambda x: -x["chg"])
-    out = {"updated": time.strftime("%H:%M:%S"), "stocks": stocks, "sectors": sectors,
-           "alerts": [{"text": a["text"]} for a in alerts], "charts": {}}
-    for k, sym in (("tasi", "^TASI.SR"), ("sp", "^GSPC")):
+    sectors = sorted(({"name": k, "chg": round(sum(v) / len(v), 2)} for k, v in sec.items()),
+                     key=lambda x: -x["chg"])
+
+    tasi = None
+    for sym in ("^TASI.SR", "TASI.SR", "^TASI"):
         try:
-            out["charts"][k] = index(sym)
+            tasi = index(sym)
+            break
         except Exception:
-            out["charts"][k] = None
-    return out
+            pass
+    if not tasi:
+        tasi = proxy(stocks)
+    try:
+        sp = index("^GSPC")
+    except Exception:
+        sp = None
+
+    for st in stocks:
+        st.pop("closes", None)
+        st.pop("ts", None)
+    return {"updated": time.strftime("%H:%M:%S", time.gmtime(time.time() + 10800)),
+            "stocks": stocks, "sectors": sectors,
+            "alerts": [{"text": a["text"]} for a in alerts],
+            "charts": {"tasi": tasi, "sp": sp}}
 
 
 cache = {"t": 0, "data": None}

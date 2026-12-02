@@ -137,7 +137,7 @@ $(id).innerHTML=`<defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><
 function kpis(){
 const st=D.stocks,up=st.filter(s=>s.chg>0).length,dn=st.filter(s=>s.chg<0).length,pct=Math.round(up/st.length*100);
 const ix=(t,k,id)=>{const c=D.charts[k];return c?`<div class="card kpi"><div class="l">${t}</div><div class="v">${fmt(c.price)}</div><div class="${c.chg>=0?'up':'down'}">${c.chg>=0?'▲':'▼'} ${sg(c.chg)}</div><svg id="${id}" viewBox="0 0 300 64" preserveAspectRatio="none"></svg></div>`:`<div class="card kpi"><div class="l">${t}</div><div class="v">—</div></div>`};
-$('kpis').innerHTML=`<div class="card kpi"><div class="l">اتساع السوق (صاعد / هابط)</div><div class="v"><span class="up">${up}</span> / <span class="down">${dn}</span></div><div class="l">من ${st.length} سهم</div><div class="breadth"><i style="width:${pct}%"></i></div></div>`+ix('مؤشر السوق الأمريكي (S&P 500)','sp','s1')+ix('سوق السعودية (TASI)','tasi','s2');
+$('kpis').innerHTML=`<div class="card kpi"><div class="l">اتساع السوق (صاعد / هابط)</div><div class="v"><span class="up">${up}</span> / <span class="down">${dn}</span></div><div class="l">من ${st.length} سهم</div><div class="breadth"><i style="width:${pct}%"></i></div></div>`+ix('مؤشر السوق الأمريكي (S&P 500)','sp','s1')+ix(D.charts.tasi&&D.charts.tasi.approx?'مؤشر تقريبي للأسهم المفحوصة (بديل تاسي)':'سوق السعودية (TASI)','tasi','s2');
 if(D.charts.sp)spark('s1',D.charts.sp.vals,D.charts.sp.chg>=0);
 if(D.charts.tasi)spark('s2',D.charts.tasi.vals,D.charts.tasi.chg>=0)}
 
