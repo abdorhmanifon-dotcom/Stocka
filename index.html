@@ -82,6 +82,9 @@ a.more{color:var(--gold);font-size:13px;display:inline-block;margin-top:10px;tex
 .rng{height:8px;border-radius:4px;background:#22335f;position:relative;margin:10px 0}.rng i{position:absolute;top:-3px;width:4px;height:14px;background:var(--gold);border-radius:2px}
 .card .bar{grid-template-columns:130px 1fr 70px}.kpi svg{height:auto}
 @media print{aside,.top,.chips,.btn{display:none!important}.app{display:block}body{background:#fff;color:#000}.card{border-color:#999;background:#fff}}
+.grid3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important}
+.pill{display:inline-block;padding:4px 11px;border-radius:14px;font-size:12.5px;margin:3px}.pill.u{background:#123d2a;color:var(--up)}.pill.d{background:#46202a;color:var(--down)}.pill.n{background:#22335f}
+.toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));inset-inline:12px;max-width:420px;margin-inline:auto;background:#1b2d63;border:1px solid var(--gold);color:var(--text);padding:12px 16px;border-radius:12px;z-index:50}
 </style>
 </head>
 <body>
@@ -120,12 +123,12 @@ let mk=ld('mk','sa'),view='home',prev='home',tab='up',secf='',sel='',rng='3mo',D
 const act=()=>mk=='both'?['sa','us']:[mk];
 const loading='<div class="card mu">جاري التحميل…</div>';
 
-const NAV=[['home','الرئيسية','⌂'],['scan','ماسح الأسهم','◎'],['sec','القطاعات','▦'],['news','الأخبار','📰'],['rep','التقارير','📄']];
+const NAV=[['home','الرئيسية','⌂'],['scan','ماسح الأسهم','◎'],['alr','التنبيهات','🔔'],['sec','القطاعات','▦'],['news','الأخبار','📰'],['rep','التقارير','📄']];
 function drawNav(){$('nav').innerHTML=NAV.map(n=>`<button class="${view==n[0]?'on':''}" onclick="go('${n[0]}')"><span class="ico">${n[2]}</span>${n[1]}</button>`).join('')}
 function drawSeg(){$('seg').innerHTML=[['sa','السعودية'],['us','أمريكا'],['both','الاثنين']].map(s=>`<button class="${mk==s[0]?'on':''}" onclick="setMk('${s[0]}')">${s[1]}</button>`).join('')}
 function setMk(m){mk=m;sv('mk',m);secf='';if(view=='stock')view='home';render()}
 function go(v){view=v;if(v!='scan')secf='';render()}
-function render(){drawNav();drawSeg();({home:vHome,scan:vScan,sec:vSec,news:vNews,rep:vRep,stock:vStock})[view]()}
+function render(){drawNav();drawSeg();({home:vHome,scan:vScan,sec:vSec,news:vNews,rep:vRep,alr:vAlerts,stock:vStock})[view]()}
 
 /* رسم بياني تفاعلي */
 const CH={};
@@ -144,27 +147,27 @@ const t=$(id+'t');t.textContent=fmt(c.vals[b])+'  •  '+c.dates[b];t.setAttribu
 
 /* الرئيسية */
 const lst=(t,a,f)=>`<div class="card"><h3>${t}</h3>${a.map(s=>`<div class="li" onclick="openS('${s.sym}')"><span>${esc(s.name)}</span><span class="${cl(s.chg)}" dir="ltr">${f(s)}</span></div>`).join('')}</div>`;
-function blk(m){const d=D[m];if(!d)return loading;
+function blk(m){const d=D[m];if(!d||!d.stocks.length)return loading+(d&&d.total?`<div class="mu">جاري فحص ${MN[m]}: ${d.done}/${d.total}</div>`:'');
 const s=d.stocks,up=s.filter(x=>x.chg>0).length,dn=s.filter(x=>x.chg<0).length,ix=d.index,top=(k,n,desc=true)=>[...s].sort((a,b)=>desc?b[k]-a[k]:a[k]-b[k]).slice(0,n);
 const mx=Math.max(...d.sectors.map(x=>Math.abs(x.chg)),.01);
-return `<div class="mb"><h2>${MN[m]}${ix&&ix.approx?' <small class="mu">(مؤشر تقريبي)</small>':''}</h2>
+return `<div class="mb"><h2>${MN[m]}${d.partial?` <small class="mu">(فحص ${d.done}/${d.total}…)</small>`:''}${ix&&ix.approx?' <small class="mu">(مؤشر تقريبي)</small>':''}</h2>
 <div class="grid2">${ix?`<div class="card kpi"><div class="l">المؤشر • آخر 30 يوم</div><div class="v">${fmt(ix.price)} <small class="${cl(ix.chg)}" style="font-size:16px">${ix.chg>=0?'▲':'▼'} ${sg(ix.chg)}</small></div>${area('ix'+m,ix.vals,ix.dates,210)}</div>`:'<div class="card mu">المؤشر غير متاح</div>'}
 <div class="card kpi"><div class="l">اتساع السوق</div><div class="v"><span class="up">${up}</span> / <span class="down">${dn}</span></div><div class="l">${s.length} سهم</div><div class="breadth"><i style="width:${Math.round(up/s.length*100)}%"></i></div>
-<h3 style="margin-top:16px">أبرز التنبيهات</h3>${d.alerts.length?d.alerts.slice(0,4).map(a=>`<div class="al clk" onclick="openS('${a.sym}')"><span class="b">🔔</span><span>${esc(a.text)}</span></div>`).join(''):'<div class="mu">لا توجد تنبيهات</div>'}</div></div>
-<div class="grid3">${lst('الأعلى ارتفاعاً',top('chg',5),x=>sg(x.chg))}${lst('الأعلى هبوطاً',top('chg',5,false),x=>sg(x.chg))}${lst('الأعلى حجماً',top('vol',5),x=>fv(x.vol))}</div>
+<h3 style="margin-top:16px">أبرز التنبيهات</h3>${al(m).slice(0,4).map(a=>`<div class="al clk" onclick="openS('${a.s.sym}')"><span class="b">${a.p[1]>0?'🟢':'🔴'}</span><span>${esc(a.s.name)}: ${esc(a.p[0])}</span></div>`).join('')||'<div class="mu">لا توجد تنبيهات</div>'}</div></div>
+<div class="grid3">${lst('الأعلى ارتفاعاً',top('chg',5),x=>sg(x.chg))}${lst('الأعلى هبوطاً',top('chg',5,false),x=>sg(x.chg))}${lst('الأعلى حجماً',top('vol',5),x=>fv(x.vol))}${lst('سيولة مفاجئة',s.filter(x=>x.pats.some(p=>p[2]=='liq'&&p[1]>0)).sort((a,b)=>b.vr-a.vr).slice(0,5),x=>x.vr.toFixed(1)+'x')}${lst('أقوى الفرص الفنية',top('score',5),x=>'+'+x.score)}</div>
 <div class="card"><h3>أقوى القطاعات</h3>${d.sectors.slice(0,4).map(x=>`<div class="bar clk" onclick="secGo('${x.name}')"><span>${x.name}</span><i style="width:${Math.max(6,Math.abs(x.chg)/mx*100)}%"></i><span class="${cl(x.chg)}" dir="ltr">${sg(x.chg)}</span></div>`).join('')}</div></div>`}
 function vHome(){$('v').innerHTML=`<div class="${mk=='both'?'two':''}">${act().map(blk).join('')}</div>`}
 
 /* الماسح */
-const TABS=[['up','الأكثر ارتفاعاً'],['dn','الأكثر هبوطاً'],['vol','الأعلى حجماً'],['val','الأعلى قيمة تداول'],['buy','إشارة شراء'],['sell','إشارة بيع']];
+const TABS=[['up','الأكثر ارتفاعاً'],['dn','الأكثر هبوطاً'],['vol','الأعلى حجماً'],['val','الأعلى قيمة تداول'],['liq','سيولة مفاجئة'],['wl','⭐ قائمتي'],['buy','إشارة شراء'],['sell','إشارة بيع']];
 function vScan(){let l=act().flatMap(m=>(D[m]?D[m].stocks:[]).map(s=>({...s,m})));
 if(secf)l=l.filter(s=>s.sector==secf);
-if(tab=='buy')l=l.filter(s=>s.signal=='شراء');if(tab=='sell')l=l.filter(s=>s.signal=='بيع');
-const k={up:['chg',1],dn:['chg',-1],vol:['vol',1],val:['value',1],buy:['chg',1],sell:['chg',-1]}[tab];
+if(tab=='buy')l=l.filter(s=>s.signal=='شراء');if(tab=='sell')l=l.filter(s=>s.signal=='بيع');if(tab=='liq')l=l.filter(s=>s.pats.some(p=>p[2]=='liq'&&p[1]>0));if(tab=='wl')l=l.filter(s=>WL().includes(s.sym));
+const k={up:['chg',1],dn:['chg',-1],vol:['vol',1],val:['value',1],buy:['score',1],sell:['score',-1],liq:['vr',1],wl:['chg',1]}[tab];
 l.sort((a,b)=>k[1]*(b[k[0]]-a[k[0]]));
 $('v').innerHTML=`<div class="head"><h2>ماسح الأسهم</h2><span class="mu">${l.length} سهم</span></div>
 <div class="chips">${TABS.map(t=>`<button class="chip ${tab==t[0]?'on':''}" onclick="tab='${t[0]}';vScan()">${t[1]}</button>`).join('')}${secf?`<button class="chip on" onclick="secf='';vScan()">القطاع: ${secf} ✕</button>`:''}</div>
-<div class="card"><div class="tw"><table><thead><tr><th>السهم</th><th>السعر</th><th>التغير</th><th>الحجم</th><th>القيمة</th><th>RSI</th><th>الإشارة</th></tr></thead><tbody>${l.map(s=>{const b=s.signal=='شراء',e=s.signal=='بيع';return `<tr class="clk" onclick="openS('${s.sym}')"><td class="n"><span class="dot"></span>${esc(s.name)} <small class="mu">${s.code}</small>${mk=='both'?`<small class="tag">${s.m.toUpperCase()}</small>`:''}</td><td dir="ltr" style="text-align:right">${fmt(s.price)}</td><td class="${cl(s.chg)}" dir="ltr" style="text-align:right">${sg(s.chg)}</td><td>${fv(s.vol)}</td><td>${fv(s.value)}</td><td>${s.rsi}</td><td class="${b?'up':e?'down':''}">${b?'▲ ':e?'▼ ':'• '}${s.signal}</td></tr>`}).join('')||'<tr><td colspan="7" class="mu">لا نتائج</td></tr>'}</tbody></table></div></div>`}
+<div class="card"><div class="tw"><table><thead><tr><th>السهم</th><th>السعر</th><th>التغير</th><th>الحجم</th><th>القيمة</th><th>السيولة</th><th>النماذج</th><th>الإشارة</th></tr></thead><tbody>${l.slice(0,200).map(s=>{const b=s.signal=='شراء',e=s.signal=='بيع';return `<tr class="clk" onclick="openS('${s.sym}')"><td class="n"><span class="dot"></span>${esc(s.name)} <small class="mu">${s.code}</small>${mk=='both'?`<small class="tag">${s.m.toUpperCase()}</small>`:''}</td><td dir="ltr" style="text-align:right">${fmt(s.price)}</td><td class="${cl(s.chg)}" dir="ltr" style="text-align:right">${sg(s.chg)}</td><td>${fv(s.vol)}</td><td>${fv(s.value)}</td><td>${s.vr.toFixed(1)}x</td><td class="mu">${s.pats.filter(p=>p[1]!=0).slice(0,2).map(p=>esc(p[0])).join('، ')||'—'}</td><td class="${b?'up':e?'down':''}">${b?'▲ ':e?'▼ ':'• '}${s.signal}</td></tr>`}).join('')||'<tr><td colspan="8" class="mu">لا نتائج</td></tr>'}</tbody></table></div></div>`}
 
 /* القطاعات */
 function secGo(n){secf=n;tab='up';view='scan';render()}
@@ -182,24 +185,24 @@ if(view=='news')$('v').innerHTML=`<div class="${mk=='both'?'two':''}">${h.join('
 function vRep(){$('v').innerHTML=`<div class="head"><h2>تقرير السوق</h2><button class="btn" onclick="print()">طباعة / حفظ PDF</button></div>`+act().map(m=>{const d=D[m];if(!d)return loading;
 const s=d.stocks,up=s.filter(x=>x.chg>0).length,dn=s.filter(x=>x.chg<0).length,ix=d.index,sc=d.sectors,byc=[...s].sort((a,b)=>b.chg-a.chg),buy=s.filter(x=>x.signal=='شراء').length,sell=s.filter(x=>x.signal=='بيع').length;
 const row=x=>`<div class="li" onclick="openS('${x.sym}')"><span>${esc(x.name)}</span><span class="${cl(x.chg)}" dir="ltr">${sg(x.chg)}</span></div>`;
-return `<div class="card rep"><h3>${MN[m]} • ${d.updated}</h3><p>${ix?`المؤشر عند ${fmt(ix.price)} بتغير ${sg(ix.chg)}. `:''}من ${s.length} سهم مفحوص، ${up} صاعد مقابل ${dn} هابط. أقوى القطاعات ${sc[0].name} (${sg(sc[0].chg)}) وأضعفها ${sc[sc.length-1].name} (${sg(sc[sc.length-1].chg)}). الإشارات الفنية: ${buy} شراء و${sell} بيع. ${d.alerts.length?`ظهر ${d.alerts.length} تنبيه، أبرزها: ${esc(d.alerts[0].text)}.`:''}</p>
-<div class="grid2"><div><h3>أكبر الرابحين</h3>${byc.slice(0,5).map(row).join('')}</div><div><h3>أكبر الخاسرين</h3>${byc.slice(-5).reverse().map(row).join('')}</div></div><p class="mu">هذا ملخص آلي من بيانات متأخرة قليلاً وليس توصية استثمارية.</p></div>`}).join('')}
+return `<div class="card rep"><h3>${MN[m]} • ${d.updated}</h3><p>${ix?`المؤشر عند ${fmt(ix.price)} بتغير ${sg(ix.chg)}. `:''}من ${s.length} سهم مفحوص، ${up} صاعد مقابل ${dn} هابط. أقوى القطاعات ${sc[0].name} (${sg(sc[0].chg)}) وأضعفها ${sc[sc.length-1].name} (${sg(sc[sc.length-1].chg)}). الإشارات الفنية: ${buy} شراء و${sell} بيع. ${al(m).length?`ظهر ${al(m).length} تنبيه فني، أبرزها: ${esc(al(m)[0].s.name)} – ${esc(al(m)[0].p[0])}.`:''}</p>
+<div class="grid2"><div><h3>أكبر الرابحين</h3>${byc.slice(0,5).map(row).join('')}</div><div><h3>أكبر الخاسرين</h3>${byc.slice(-5).reverse().map(row).join('')}</div></div>${techRep(d)}<p class="mu">هذا ملخص آلي من بيانات متأخرة قليلاً وليس توصية استثمارية.</p></div>`}).join('')}
 
 /* تفاصيل السهم */
 function openS(sym){if(view!='stock')prev=view;view='stock';sel=sym;ST=null;$('sr').style.display='none';render();loadStock()}
-async function loadStock(){const s=sel;try{const [d,n]=await Promise.all([api('/api/stock?sym='+encodeURIComponent(s)),api('/api/news?sym='+encodeURIComponent(s)).catch(()=>[])]);if(s==sel)ST={d,n}}catch(e){if(s==sel)ST={err:1}}if(view=='stock')vStock()}
+async function loadStock(){const s=sel;try{const [d,n]=await Promise.all([api('/api/stock?sym='+encodeURIComponent(s)),api('/api/news?sym='+encodeURIComponent(s)).catch(()=>[])]);if(s==sel){const old=ST&&ST.d&&ST.d.sym==s?ST.f:undefined;ST={d,n,f:old};if(old===undefined)api('/api/fund?sym='+encodeURIComponent(s)).then(f=>{if(s==sel&&ST){ST.f=f;if(view=='stock')vStock()}}).catch(()=>{if(s==sel&&ST){ST.f={err:1};if(view=='stock')vStock()}})}}catch(e){if(s==sel)ST={err:1}}if(view=='stock')vStock()}
 function vStock(){const back=`<button class="chip" onclick="go(prev)">→ رجوع</button>`;
 if(!ST){$('v').innerHTML=back+loading;return}
 if(ST.err){$('v').innerHTML=back+'<div class="card mu">تعذر جلب بيانات هذا السهم.</div>';return}
 const d=ST.d,N={'1mo':22,'3mo':66,'1y':9999}[rng],vals=d.vals.slice(-N),dt=d.dates.slice(-N),b=d.signal=='شراء',e=d.signal=='بيع';
 const pos=d.hi52&&d.lo52?Math.round((d.price-d.lo52)/(d.hi52-d.lo52)*100):50;
 const S=[['الإغلاق السابق',fmt(d.prev)],['أدنى اليوم',fmt(d.lo)],['أعلى اليوم',fmt(d.hi)],['أدنى 52 أسبوع',fmt(d.lo52)],['أعلى 52 أسبوع',fmt(d.hi52)],['حجم التداول',fv(d.vol)],['متوسط الحجم (20 يوم)',fv(d.avgvol)],['قيمة التداول',fv(d.value)],['RSI (14)',d.rsi],['متوسط 20 يوم',fmt(d.sma20)],['متوسط 50 يوم',fmt(d.sma50)]];
-$('v').innerHTML=`${back}<div class="head" style="margin-top:12px"><div><h2>${esc(d.name)}</h2><span class="mu">${d.sym} • ${esc(d.exch)} • ${d.cur}</span></div><div style="text-align:end"><div class="big">${fmt(d.price)}</div><div class="${cl(d.chg)}" dir="ltr">${d.chg>=0?'▲':'▼'} ${sg(d.chg)}</div></div></div>
+$('v').innerHTML=`${back}<div class="head" style="margin-top:12px"><div><h2>${esc(d.name)} <button class="chip" onclick="toggleWL('${d.sym}')">${WL().includes(d.sym)?'★ بقائمتي':'☆ تابع'}</button></h2><span class="mu">${d.sym} • ${esc(d.exch)} • ${d.cur}</span></div><div style="text-align:end"><div class="big">${fmt(d.price)}</div><div class="${cl(d.chg)}" dir="ltr">${d.chg>=0?'▲':'▼'} ${sg(d.chg)}</div></div></div>
 <div class="card"><div class="chips">${[['1mo','شهر'],['3mo','3 أشهر'],['1y','سنة']].map(r=>`<button class="chip ${rng==r[0]?'on':''}" onclick="rng='${r[0]}';vStock()">${r[1]}</button>`).join('')}</div>${area('sk',vals,dt,280)}</div>
 <div class="card" style="margin-top:14px"><h3>نطاق 52 أسبوع</h3><div class="rng"><i style="inset-inline-start:${Math.min(98,Math.max(0,pos))}%"></i></div><div class="head mu"><span>${fmt(d.lo52)}</span><span>${fmt(d.hi52)}</span></div></div>
 <div class="stats" style="margin-top:14px">${S.map(x=>`<div><span class="mu">${x[0]}</span><b dir="ltr" style="text-align:start">${x[1]}</b></div>`).join('')}</div>
 <div class="card" style="margin-top:14px"><h3>الإشارة الفنية: <span class="${b?'up':e?'down':''}">${d.signal}</span></h3>${d.why.map(w=>`<div class="li" style="cursor:default">${w}</div>`).join('')}<div class="mu" style="margin-top:8px">حسابات آلية بسيطة وليست توصية استثمارية.</div></div>
-<div class="card" style="margin-top:14px"><h3>أخبار السهم</h3>${nl(ST.n)}</div>`}
+${techCard(d)}<div class="card" style="margin-top:14px">${fundHTML()}</div><div class="card" style="margin-top:14px"><h3>أخبار السهم</h3>${nl(ST.n)}</div>`}
 
 /* البحث */
 let tq;$('q').oninput=()=>{clearTimeout(tq);tq=setTimeout(doSearch,250)};
@@ -211,8 +214,43 @@ draw(loc);try{const r=await api('/api/search?q='+encodeURIComponent(q));if($('q'
 
 /* التحديث التلقائي */
 async function refresh(){await Promise.all(['sa','us'].map(m=>api('/api/market?m='+m).then(d=>{D[m]=d;if(view!='stock'&&view!='news')render()}).catch(()=>{})));
-const u=act().map(m=>D[m]&&D[m].updated).filter(Boolean);$('st').textContent=u.length?'آخر تحديث: '+u[0]:'جاري جلب البيانات…';if(view=='stock')loadStock()}
+const u=act().map(m=>D[m]&&D[m].updated).filter(Boolean);$('st').textContent=u.length?'آخر تحديث: '+u[0]:'جاري جلب البيانات…';notify();if(['sa','us'].some(m=>D[m]&&D[m].partial))setTimeout(refresh,6000);if(view=='stock')loadStock()}
 render();refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);
+
+/* ===== قائمة المتابعة + التنبيهات والاستراتيجيات ===== */
+const WL=()=>{try{return JSON.parse(ld('wl','[]'))}catch(e){return []}};
+function toggleWL(s){const w=WL(),i=w.indexOf(s);i<0?w.push(s):w.splice(i,1);sv('wl',JSON.stringify(w));vStock()}
+const STR={liq:'سيولة مفاجئة',brk:'اختراقات',cross:'تقاطعات',rev:'انعكاس وشموع'};
+const al=m=>(D[m]?D[m].stocks:[]).flatMap(s=>s.pats.filter(p=>p[1]!=0&&p[2]!='trend').map(p=>({s,p}))).sort((a,b)=>Math.abs(b.p[3])-Math.abs(a.p[3])||b.s.vr-a.s.vr);
+const pill=p=>`<span class="pill ${p[1]>0?'u':p[1]<0?'d':'n'}">${esc(p[0])}</span>`;
+let afil='all',abias=0,awl=false;
+function vAlerts(){let l=act().flatMap(m=>al(m).map(a=>({...a,m})));
+if(afil!='all')l=l.filter(a=>a.p[2]==afil);if(abias)l=l.filter(a=>a.p[1]==abias);if(awl)l=l.filter(a=>WL().includes(a.s.sym));
+const ch=(t,on,f)=>`<button class="chip ${on?'on':''}" onclick="${f}">${t}</button>`;
+$('v').innerHTML=`<div class="head"><h2>مركز التنبيهات والاستراتيجيات</h2><button class="btn" onclick="askN()">🔔 تفعيل إشعارات المتصفح</button></div>
+<div class="chips">${ch('كل الاستراتيجيات',afil=='all',"afil='all';vAlerts()")}${Object.keys(STR).map(k=>ch(STR[k],afil==k,`afil='${k}';vAlerts()`)).join('')}</div>
+<div class="chips">${ch('الكل',!abias,"abias=0;vAlerts()")}${ch('▲ شراء',abias==1,"abias=1;vAlerts()")}${ch('▼ بيع',abias==-1,"abias=-1;vAlerts()")}${ch('⭐ قائمتي فقط',awl,"awl=!awl;vAlerts()")}</div>
+<div class="card"><div class="head"><h3>${l.length} تنبيه</h3><span class="mu">سيولة مفاجئة = حجم اليوم ضعف المتوسط أو أكثر مع حركة سعرية</span></div>${l.slice(0,120).map(a=>`<div class="li" onclick="openS('${a.s.sym}')"><span>${a.p[1]>0?'🟢':'🔴'} <b>${esc(a.s.name)}</b> <small class="mu">${a.s.code}</small>${mk=='both'?`<small class="tag">${a.m.toUpperCase()}</small>`:''}<br><span class="mu">${esc(a.p[0])} • ${STR[a.p[2]]} • سيولة ${a.s.vr.toFixed(1)}x</span></span><span class="${cl(a.s.chg)}" dir="ltr">${sg(a.s.chg)}</span></div>`).join('')||'<div class="mu">لا توجد تنبيهات مطابقة</div>'}</div>`}
+function askN(){if(window.Notification)Notification.requestPermission().then(p=>toast(p=='granted'?'تم تفعيل الإشعارات':'لم يتم السماح بالإشعارات'));else toast('المتصفح لا يدعم الإشعارات')}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),6000);try{if(window.Notification&&Notification.permission=='granted')new Notification('PrivateAnalytics',{body:t})}catch(e){}}
+let seenA=null;
+function notify(){const cur=new Set(),fr=[];['sa','us'].forEach(m=>al(m).forEach(a=>{const k=a.s.sym+'|'+a.p[0];cur.add(k);if(seenA&&!seenA.has(k)&&(WL().includes(a.s.sym)||Math.abs(a.p[3])>=3))fr.push(a)}));
+if(cur.size)seenA=cur;fr.slice(0,3).forEach(a=>toast(`${a.p[1]>0?'🟢':'🔴'} ${a.s.name}: ${a.p[0]}`))}
+
+/* ===== البطاقات الفنية والمالية ===== */
+function techCard(d){const v=d.lv,pc=d.atr/d.price*100;
+const buy=d.pats.filter(p=>p[1]>0).length,sell=d.pats.filter(p=>p[1]<0).length;
+return `<div class="card" style="margin-top:14px"><h3>النماذج الفنية المكتشفة</h3><div>${d.pats.length?d.pats.map(pill).join(''):'<span class="mu">لا توجد نماذج واضحة حالياً</span>'}</div>
+<h3 style="margin-top:16px">مستويات الدعم والمقاومة</h3><div class="stats">${[['مقاومة 2',v.r2],['مقاومة 1',v.r1],['نقطة المحور',v.p],['دعم 1',v.s1],['دعم 2',v.s2],['أعلى 20 يوم',v.h20],['أدنى 20 يوم',v.l20],['ATR (التذبذب)',d.atr]].map(x=>`<div><span class="mu">${x[0]}</span><b dir="ltr" style="text-align:start">${fmt(x[1])}</b></div>`).join('')}</div>
+<h3 style="margin-top:16px">التقرير الفني</h3><p class="rep" style="line-height:1.9">درجة الإشارة <b class="${d.score>0?'up':d.score<0?'down':''}">${d.score>0?'+':''}${d.score}</b> (${d.signal}) من ${d.pats.length} نموذج: ${buy} إيجابي و${sell} سلبي. السعر ${d.price>d.sma20?'فوق':'تحت'} متوسط 20 يوم${d.sma50?` و${d.price>d.sma50?'فوق':'تحت'} متوسط 50 يوم`:''}، وRSI عند ${d.rsi}. أقرب دعم ${fmt(Math.min(v.s1,v.l20)>d.price?v.s2:Math.max(v.s1,v.l20<d.price?v.l20:v.s1))} وأقرب مقاومة ${fmt(v.r1>d.price?v.r1:v.r2)}، والتذبذب اليومي المعتاد حوالي ${fmt(pc)}% (${fmt(d.atr)}). <span class="mu">تقرير آلي وليس توصية استثمارية.</span></p></div>`}
+const pc=x=>x==null?'—':fmt(x*100)+'%';
+function fundHTML(){const f=ST.f;if(f===undefined)return '<h3>القوائم المالية</h3><div class="mu">جاري الجلب…</div>';
+if(f.err||f.error)return '<h3>القوائم المالية</h3><div class="mu">غير متاحة لهذا السهم حالياً (ياهو يحجبها أحياناً أو لا تغطي هذا السهم).</div>';
+const S=[['القيمة السوقية',fv(f.mcap)],['مكرر الربحية P/E',fmt(f.pe)],['مكرر متوقع',fmt(f.fpe)],['مكرر القيمة الدفترية',fmt(f.pb)],['ربحية السهم EPS',fmt(f.eps)],['عائد التوزيعات',pc(f.dy)],['بيتا',fmt(f.beta)],['العائد على الملكية ROE',pc(f.roe)],['العائد على الأصول',pc(f.roa)],['هامش صافي الربح',pc(f.pm)],['هامش الربح الإجمالي',pc(f.gm)],['الإيرادات',fv(f.rev)],['نمو الإيرادات',pc(f.rg)],['الدين/حقوق الملكية',fmt(f.de)],['النسبة الجارية',fmt(f.cr)],['التدفق النقدي الحر',fv(f.fcf)]];
+return `<h3>القوائم والمؤشرات المالية</h3><div class="stats">${S.map(x=>`<div><span class="mu">${x[0]}</span><b dir="ltr" style="text-align:start">${x[1]}</b></div>`).join('')}</div>${f.inc&&f.inc.length?`<div class="tw" style="margin-top:12px"><table><thead><tr><th>السنة</th><th>الإيرادات</th><th>صافي الربح</th></tr></thead><tbody>${f.inc.map(r=>`<tr><td>${r.y}</td><td>${fv(r.rev)}</td><td class="${cl(r.ni||0)}">${fv(r.ni)}</td></tr>`).join('')}</tbody></table></div>`:''}`}
+function techRep(d){const S=d.stocks,cnt=k=>S.filter(s=>s.pats.some(p=>p[2]==k&&p[1]!=0)).length,top=(f,n)=>S.filter(f).sort((a,b)=>b.score-a.score).slice(0,n);
+const row=x=>`<div class="li" onclick="openS('${x.sym}')"><span>${esc(x.name)}</span><span class="${cl(x.score)}" dir="ltr">${x.score>0?'+':''}${x.score}</span></div>`;
+return `<h3 style="margin-top:14px">التقرير الفني</h3><p>${Object.keys(STR).map(k=>`${STR[k]}: ${cnt(k)}`).join(' • ')}</p><div class="grid2"><div><h3>أقوى فرص الشراء</h3>${top(s=>s.score>0,5).map(row).join('')||'<span class="mu">—</span>'}</div><div><h3>أقوى إشارات البيع</h3>${S.filter(s=>s.score<0).sort((a,b)=>a.score-b.score).slice(0,5).map(row).join('')||'<span class="mu">—</span>'}</div></div>`}
 </script>
 </body>
 </html>

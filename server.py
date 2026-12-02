@@ -93,6 +93,15 @@ BA,بوينغ,الصناعة
 CAT,كاتربيلر,الصناعة"""
 
 
+import re, html, http.cookiejar
+
+SECT = {"Information Technology": "التقنية", "Financials": "المالية", "Health Care": "الرعاية الصحية",
+        "Consumer Discretionary": "السلع الكمالية", "Consumer Staples": "السلع الأساسية", "Industrials": "الصناعة",
+        "Energy": "الطاقة", "Utilities": "المرافق", "Materials": "المواد", "Real Estate": "العقار",
+        "Communication Services": "الاتصالات والإعلام"}
+RANGES = [(1010, 1340), (2001, 2400), (3001, 3100), (4001, 4370), (5001, 5120), (6001, 6100), (7001, 7300), (8001, 8330)]
+
+
 def load_symbols(m):
     rows, seen = [], set()
     texts = [BUILTIN if m == "sa" else US]
@@ -128,9 +137,15 @@ def fetch(sym, rng):
 
 
 def series(res):
-    ts = res.get("timestamp") or []
     q = res["indicators"]["quote"][0]
-    return [(t, c, v or 0) for t, c, v in zip(ts, q["close"], q["volume"]) if c is not None]
+    out = []
+    for i, t in enumerate(res.get("timestamp") or []):
+        c = q["close"][i]
+        if c is None:
+            continue
+        g = lambda k, d: q[k][i] if q[k][i] is not None else d
+        out.append((t, g("open", c), g("high", c), g("low", c), c, g("volume", 0)))
+    return out
 
 
 def label(t):
@@ -148,51 +163,111 @@ def rsi(c, n=14):
     return 100.0 if l == 0 else 100 - 100 / (1 + g / l)
 
 
-def signal(price, sma, r):
-    if price > sma and 50 <= r < 70:
-        return "شراء"
-    if price < sma and r < 50:
-        return "بيع"
-    return "محايد"
+def ema(a, n):
+    k, e, o = 2 / (n + 1), a[0], [a[0]]
+    for x in a[1:]:
+        e = x * k + e * (1 - k)
+        o.append(e)
+    return o
+
+
+def pats(O, H, L, C, V):
+    """محرك النماذج الفنية: يرجع قائمة [الاسم, الاتجاه(1/-1/0), الاستراتيجية, الوزن]"""
+    n, p, P = len(C), C[-1], []
+    add = lambda name, b, st, w: P.append([name, b, st, w])
+    s20 = avg(C[-20:])
+    s50 = avg(C[-50:]) if n >= 50 else None
+    av = avg(V[-21:-1])
+    vr = V[-1] / av if av else 0
+    chg = (p / C[-2] - 1) * 100
+    r = rsi(C)
+    if vr >= 2 and chg > 0:
+        add("دخول سيولة مفاجئة", 1, "liq", 2)
+    elif vr >= 2 and chg < 0:
+        add("خروج سيولة / ضغط بيعي", -1, "liq", -2)
+    hi, lo = max(C[-21:-1]), min(C[-21:-1])
+    bv = " بسيولة" if vr >= 1.5 else ""
+    if p > hi:
+        add("اختراق مقاومة 20 يوم" + bv, 1, "brk", 3 if bv else 2)
+    elif p < lo:
+        add("كسر دعم 20 يوم" + bv, -1, "brk", -3 if bv else -2)
+    if n >= 55:
+        for k in range(3):
+            e = n - k
+            a1, b1, a0, b0 = avg(C[e - 20:e]), avg(C[e - 50:e]), avg(C[e - 21:e - 1]), avg(C[e - 51:e - 1])
+            if a0 <= b0 and a1 > b1:
+                add("تقاطع ذهبي (20/50)", 1, "cross", 2)
+                break
+            if a0 >= b0 and a1 < b1:
+                add("تقاطع الموت (20/50)", -1, "cross", -2)
+                break
+    if n >= 35:
+        m = [a - b for a, b in zip(ema(C, 12), ema(C, 26))]
+        sg = ema(m, 9)
+        for k in (1, 2):
+            if m[-k] > sg[-k] and m[-k - 1] <= sg[-k - 1]:
+                add("تقاطع ماكد صاعد", 1, "cross", 1)
+                break
+            if m[-k] < sg[-k] and m[-k - 1] >= sg[-k - 1]:
+                add("تقاطع ماكد هابط", -1, "cross", -1)
+                break
+    if r < 30:
+        add("تشبّع بيعي (RSI)", 1, "rev", 1)
+    elif r > 70:
+        add("تشبّع شرائي (RSI)", -1, "rev", -1)
+    o, h, l, c = O[-1], H[-1], L[-1], C[-1]
+    body, rg = abs(c - o), (h - l) or 1e-9
+    low_s, up_s = min(o, c) - l, h - max(o, c)
+    if C[-2] < O[-2] and c > o and c >= O[-2] and o <= C[-2]:
+        add("ابتلاع شرائي (شمعة)", 1, "rev", 2)
+    elif C[-2] > O[-2] and c < o and c <= O[-2] and o >= C[-2]:
+        add("ابتلاع بيعي (شمعة)", -1, "rev", -2)
+    elif body > 0 and low_s >= 2 * body and up_s <= 0.6 * body and p < s20:
+        add("مطرقة (انعكاس صاعد)", 1, "rev", 1)
+    elif body > 0 and up_s >= 2 * body and low_s <= 0.6 * body and p > s20:
+        add("نجمة الشهاب (انعكاس هابط)", -1, "rev", -1)
+    elif body <= 0.1 * rg:
+        add("دوجي (تردد)", 0, "rev", 0)
+    if s50:
+        if p > s20 > s50:
+            add("اتجاه صاعد", 1, "trend", 1)
+        elif p < s20 < s50:
+            add("اتجاه هابط", -1, "trend", -1)
+    return P, r, vr, s20, s50
+
+
+def sig(score):
+    return "شراء" if score >= 2 else "بيع" if score <= -2 else "محايد"
 
 
 def analyze(row):
     code, name, sector, m = row
     sym = code + ".SR" if m == "sa" else code
     try:
-        res = fetch(sym, "3mo")
+        res = fetch(sym, "6mo")
         s = series(res)
-        if len(s) < 22:
-            return None, []
-        c, v = [x[1] for x in s], [x[2] for x in s]
-        price, prev, r = c[-1], c[-2], rsi(c)
-        name = name or res["meta"].get("shortName") or code
-        al, av = [], avg(v[-21:-1])
-        if av and v[-1] > 2 * av:
-            al.append({"score": v[-1] / av, "text": f"ارتفاع غير طبيعي في حجم التداول على {name}", "sym": sym})
-        if price > max(c[-21:-1]):
-            al.append({"score": 2, "text": f"اختراق أعلى سعر في 20 يوم لسهم {name}", "sym": sym})
-        elif price < min(c[-21:-1]):
-            al.append({"score": 2, "text": f"كسر أدنى سعر في 20 يوم لسهم {name}", "sym": sym})
-        meta = res["meta"]
-        return {"sym": sym, "code": code, "name": name, "sector": sector, "price": round(price, 2),
-                "chg": round((price / prev - 1) * 100, 2), "vol": v[-1], "value": round(price * v[-1]),
-                "rsi": round(r, 1), "signal": signal(price, avg(c[-20:]), r),
-                "hi": meta.get("regularMarketDayHigh"), "lo": meta.get("regularMarketDayLow"),
-                "closes": c[-30:], "ts": [x[0] for x in s][-30:]}, al
+        if len(s) < 25:
+            return None
+        T, O, H, L, C, V = [list(x) for x in zip(*s)]
+        P, r, vr, _, _ = pats(O, H, L, C, V)
+        score = sum(x[3] for x in P)
+        return {"sym": sym, "code": code, "name": name or res["meta"].get("shortName") or code, "sector": sector,
+                "price": round(C[-1], 2), "chg": round((C[-1] / C[-2] - 1) * 100, 2), "vol": V[-1],
+                "value": round(C[-1] * V[-1]), "rsi": round(r, 1), "vr": round(vr, 2), "score": score,
+                "signal": sig(score), "pats": P, "closes": C[-30:], "ts": T[-30:]}
     except Exception:
-        return None, []
+        return None
 
 
 def index(sym):
     s = series(fetch(sym, "2mo"))[-30:]
-    c = [x[1] for x in s]
+    c = [x[4] for x in s]
     return {"price": round(c[-1], 2), "chg": round((c[-1] / c[-2] - 1) * 100, 2),
             "vals": [round(x, 2) for x in c], "dates": [label(x[0]) for x in s]}
 
 
-def proxy(stocks):
-    full = [x for x in stocks if len(x.get("closes", [])) >= 30]
+def proxy(S):
+    full = [x for x in S if len(x.get("closes", [])) >= 30]
     if not full:
         return None
     vals = [avg([x["closes"][i] / x["closes"][0] for x in full]) * 100 for i in range(30)]
@@ -200,65 +275,167 @@ def proxy(stocks):
             "vals": [round(v, 2) for v in vals], "dates": [label(t) for t in full[0]["ts"]], "approx": True}
 
 
-def build(m):
-    with ThreadPoolExecutor(12) as ex:
-        res = list(ex.map(analyze, load_symbols(m)))
-    stocks = [r for r, _ in res if r]
-    alerts = sorted([a for _, al in res for a in al], key=lambda a: -a["score"])[:6]
-    sec = {}
-    for s in stocks:
-        sec.setdefault(s["sector"], []).append(s["chg"])
-    sectors = sorted(({"name": k, "chg": round(avg(v), 2), "n": len(v)} for k, v in sec.items()), key=lambda x: -x["chg"])
-    idx = None
+# ---------- بناء قائمة الأسهم (الشمولية) ----------
+disc = []
+
+
+def probe(code):
+    try:
+        r = fetch(f"{code}.SR", "5d")
+        return (str(code), r["meta"].get("shortName") or str(code), "أخرى", "sa") if series(r) else None
+    except Exception:
+        return None
+
+
+def discover():
+    """يكتشف باقي أسهم تداول تلقائياً بتجربة نطاقات الرموز (مرة وحدة)."""
+    have = {r[0] for r in load_symbols("sa")}
+    with ThreadPoolExecutor(10) as ex:
+        for r in ex.map(probe, [c for a, b in RANGES for c in range(a, b + 1) if str(c) not in have]):
+            if r:
+                disc.append(r)
+
+
+def sp500():
+    try:
+        req = urllib.request.Request("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", headers=UA)
+        t = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore")
+        out = []
+        for tr in t.split('id="constituents"')[1].split("</table>")[0].split("<tr>")[2:]:
+            td = [html.unescape(re.sub(r"<.*?>", "", x, flags=re.S)).strip() for x in re.findall(r"<td.*?>(.*?)</td>", tr, re.S)]
+            if len(td) >= 3:
+                out.append((td[0].replace(".", "-"), td[1], SECT.get(td[2], "أخرى"), "us"))
+        return out if len(out) > 300 else []
+    except Exception:
+        return []
+
+
+_sp = []
+
+
+def universe(m):
+    if m == "sa":
+        return load_symbols("sa") + disc
+    base = load_symbols("us")
+    if not _sp:
+        _sp.extend(sp500())
+    ar = {r[0]: r for r in base}
+    rows = [(r[0], ar[r[0]][1] if r[0] in ar else r[1], r[2], "us") for r in _sp]
+    have = {r[0] for r in rows}
+    return rows + [r for r in base if r[0] not in have]
+
+
+store = {"sa": {}, "us": {}}
+info = {m: {"done": 0, "total": 0, "idx": None, "upd": ""} for m in store}
+
+
+def cycle(m):
+    rows, st = universe(m), info[m]
+    st["total"], st["done"] = len(rows), 0
     for sym in (("^TASI.SR", "TASI.SR", "^TASI") if m == "sa" else ("^GSPC",)):
         try:
-            idx = index(sym)
+            st["idx"] = index(sym)
             break
         except Exception:
             pass
-    idx = idx or proxy(stocks)
-    for s in stocks:
-        s.pop("closes", None)
-        s.pop("ts", None)
-    return {"m": m, "updated": time.strftime("%H:%M:%S", time.gmtime(time.time() + 10800)),
-            "stocks": stocks, "sectors": sectors, "alerts": alerts, "index": idx}
+    for i in range(0, len(rows), 48):
+        with ThreadPoolExecutor(12) as ex:
+            for s in ex.map(analyze, rows[i:i + 48]):
+                if s:
+                    store[m][s["sym"]] = s
+        st["done"] = min(i + 48, len(rows))
+        st["upd"] = time.strftime("%H:%M:%S", time.gmtime(time.time() + 10800))
 
 
-mc, lock = {}, threading.Lock()
+def worker(m, every):
+    did = False
+    while True:
+        try:
+            cycle(m)
+            if m == "sa" and not did:
+                did = True
+                discover()
+        except Exception:
+            pass
+        time.sleep(every)
 
 
-def get_market(m):
+def snapshot(m):
     m = "us" if m == "us" else "sa"
-    with lock:
-        if m not in mc or time.time() - mc[m][0] > TTL:
-            mc[m] = (time.time(), build(m))
-        return mc[m][1]
+    st, S = info[m], list(store[m].values())
+    sec = {}
+    for s in S:
+        sec.setdefault(s["sector"], []).append(s["chg"])
+    sectors = sorted(({"name": k, "chg": round(avg(v), 2), "n": len(v)} for k, v in sec.items()), key=lambda x: -x["chg"])
+    return {"m": m, "updated": st["upd"], "done": st["done"], "total": st["total"], "partial": st["done"] < st["total"],
+            "stocks": [{k: v for k, v in s.items() if k not in ("closes", "ts")} for s in S],
+            "sectors": sectors, "index": st["idx"] or proxy(S)}
 
 
 def detail(sym):
     res = fetch(sym, "1y")
     meta, s = res["meta"], series(res)
-    c, v = [x[1] for x in s], [x[2] for x in s]
-    price, r = c[-1], rsi(c)
-    sma20, sma50 = avg(c[-20:]), (avg(c[-50:]) if len(c) >= 50 else None)
-    av = avg(v[-21:-1])
-    why = [f"السعر {'فوق' if price > sma20 else 'تحت'} متوسط 20 يوم ({sma20:.2f})",
-           f"RSI = {r:.0f} " + ("(تشبّع شراء)" if r > 70 else "(تشبّع بيع)" if r < 30 else "(منطقة محايدة)")]
-    if sma50:
-        why.append(f"متوسط 20 يوم {'فوق' if sma20 > sma50 else 'تحت'} متوسط 50 يوم")
-    if av:
-        why.append(f"حجم اليوم {v[-1] / av:.1f}x من المتوسط")
+    T, O, H, L, C, V = [list(x) for x in zip(*s)]
+    P, r, vr, s20, s50 = pats(O, H, L, C, V)
+    score, price = sum(x[3] for x in P), C[-1]
+    pv = (H[-1] + L[-1] + C[-1]) / 3
+    tr = [max(H[i] - L[i], abs(H[i] - C[i - 1]), abs(L[i] - C[i - 1])) for i in range(len(C) - 14, len(C))]
+    why = [f"السعر {'فوق' if price > s20 else 'تحت'} متوسط 20 يوم ({s20:.2f})",
+           f"RSI = {r:.0f} " + ("(تشبّع شراء)" if r > 70 else "(تشبّع بيع)" if r < 30 else "(منطقة محايدة)"),
+           f"حجم اليوم {vr:.1f}x من المتوسط"]
+    if s50:
+        why.append(f"متوسط 20 يوم {'فوق' if s20 > s50 else 'تحت'} متوسط 50 يوم")
     return {"sym": sym, "name": meta.get("longName") or meta.get("shortName") or sym, "cur": meta.get("currency", ""),
-            "exch": meta.get("fullExchangeName", ""), "price": round(price, 2), "prev": round(c[-2], 2),
-            "chg": round((price / c[-2] - 1) * 100, 2), "hi": meta.get("regularMarketDayHigh"),
+            "exch": meta.get("fullExchangeName", ""), "price": round(price, 2), "prev": round(C[-2], 2),
+            "chg": round((price / C[-2] - 1) * 100, 2), "hi": meta.get("regularMarketDayHigh"),
             "lo": meta.get("regularMarketDayLow"), "hi52": meta.get("fiftyTwoWeekHigh"), "lo52": meta.get("fiftyTwoWeekLow"),
-            "vol": v[-1], "avgvol": round(av), "value": round(price * v[-1]), "rsi": round(r, 1),
-            "sma20": round(sma20, 2), "sma50": round(sma50, 2) if sma50 else None, "signal": signal(price, sma20, r),
-            "why": why, "vals": [round(x, 2) for x in c], "dates": [label(x[0]) for x in s]}
+            "vol": V[-1], "avgvol": round(avg(V[-21:-1])), "value": round(price * V[-1]), "rsi": round(r, 1),
+            "sma20": round(s20, 2), "sma50": round(s50, 2) if s50 else None, "signal": sig(score), "score": score,
+            "pats": P, "why": why, "atr": round(avg(tr), 2),
+            "lv": {"p": round(pv, 2), "r1": round(2 * pv - L[-1], 2), "s1": round(2 * pv - H[-1], 2),
+                   "r2": round(pv + H[-1] - L[-1], 2), "s2": round(pv - H[-1] + L[-1], 2),
+                   "h20": round(max(H[-20:]), 2), "l20": round(min(L[-20:]), 2)},
+            "vals": [round(x, 2) for x in C], "dates": [label(x[0]) for x in s]}
+
+
+# ---------- القوائم المالية (تحتاج cookie + crumb من ياهو، وقد تفشل أحياناً) ----------
+_op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+_op.addheaders = [("User-Agent", UA["User-Agent"])]
+_crumb = []
+_fc = {}
+
+
+def fund(sym):
+    if sym in _fc and time.time() - _fc[sym][0] < 3600:
+        return _fc[sym][1]
+    if not _crumb:
+        try:
+            _op.open("https://fc.yahoo.com", timeout=10)
+        except Exception:
+            pass
+        _crumb.append(_op.open("https://query1.finance.yahoo.com/v1/test/getcrumb", timeout=10).read().decode())
+    mods = "summaryDetail,defaultKeyStatistics,financialData,incomeStatementHistory"
+    url = f"https://query1.finance.yahoo.com/v10/finance/quoteSummary/{quote(sym)}?modules={mods}&crumb={quote(_crumb[0])}"
+    d = json.load(_op.open(url, timeout=15))["quoteSummary"]["result"][0]
+    g = lambda mod, k: ((d.get(mod) or {}).get(k) or {}).get("raw") if isinstance((d.get(mod) or {}).get(k), dict) else None
+    inc = []
+    for x in ((d.get("incomeStatementHistory") or {}).get("incomeStatementHistory") or [])[:4]:
+        inc.append({"y": time.gmtime(x["endDate"]["raw"]).tm_year, "rev": (x.get("totalRevenue") or {}).get("raw"),
+                    "ni": (x.get("netIncome") or {}).get("raw")})
+    out = {"mcap": g("summaryDetail", "marketCap"), "pe": g("summaryDetail", "trailingPE"), "fpe": g("summaryDetail", "forwardPE"),
+           "dy": g("summaryDetail", "dividendYield"), "beta": g("summaryDetail", "beta"),
+           "pb": g("defaultKeyStatistics", "priceToBook"), "eps": g("defaultKeyStatistics", "trailingEps"),
+           "roe": g("financialData", "returnOnEquity"), "roa": g("financialData", "returnOnAssets"),
+           "pm": g("financialData", "profitMargins"), "gm": g("financialData", "grossMargins"),
+           "rev": g("financialData", "totalRevenue"), "rg": g("financialData", "revenueGrowth"),
+           "de": g("financialData", "debtToEquity"), "cr": g("financialData", "currentRatio"),
+           "fcf": g("financialData", "freeCashflow"), "inc": inc}
+    _fc[sym] = (time.time(), out)
+    return out
 
 
 def news(q):
-    d = yget(f"https://query1.finance.yahoo.com/v1/finance/search?q={quote(q)}&newsCount=10&quotesCount=0", 300)
+    d = yget(f"https://query1.finance.yahoo.com/v1/search?q={quote(q)}&newsCount=10&quotesCount=0".replace("/v1/search", "/v1/finance/search"), 300)
     return [{"title": n.get("title", ""), "pub": n.get("publisher", ""), "link": n.get("link", ""),
              "t": n.get("providerPublishTime", 0)} for n in d.get("news", [])]
 
@@ -279,9 +456,11 @@ class H(BaseHTTPRequestHandler):
         code, ct = 200, "application/json; charset=utf-8"
         try:
             if u.path == "/api/market":
-                out = get_market(q.get("m", "sa"))
+                out = snapshot(q.get("m", "sa"))
             elif u.path == "/api/stock":
                 out = detail(q["sym"])
+            elif u.path == "/api/fund":
+                out = fund(q["sym"])
             elif u.path == "/api/news":
                 out = news(q.get("sym") or q.get("q", ""))
             elif u.path == "/api/search":
@@ -298,6 +477,8 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    for m, ev in (("sa", 40), ("us", 150)):
+        threading.Thread(target=worker, args=(m, ev), daemon=True).start()
     port = int(os.environ.get("PORT", 8000))
     host = "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"
     print(f"الخادم شغّال على المنفذ {port}")
