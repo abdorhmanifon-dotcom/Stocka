@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PrivateAnalytics – تحليلات الأسهم (بيانات حية)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a1330;--panel:#0f1b3d;--panel2:#13224a;--line:#22335f;--text:#f1ece0;--mute:#8d9ab8;--gold:#d9b46a;--gold2:#b98f3f;--up:#2fd47a;--down:#f0525a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0a1330}}
+:root[data-theme="dark"]{--bg:#0a1330}
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;min-height:100vh}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:#0b1535;border-inline-end:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;gap:6px}
+.logo{text-align:center;margin-bottom:18px;color:var(--gold)}
+.logo b{display:block;font-size:20px;letter-spacing:.3px;font-family:Arial,sans-serif}
+.logo span{font-size:15px}
+.logo svg{width:44px;height:44px;fill:var(--gold)}
+nav button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;font-size:15px;cursor:pointer;text-align:start}
+nav button:hover{background:var(--panel)}
+nav button.on{background:linear-gradient(90deg,#e0bd74,#c39a4b);color:#1b1608;font-weight:600}
+nav button:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ico{width:20px;text-align:center;opacity:.85}
+.vip{margin-top:auto;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;background:var(--panel)}
+.vip small{color:var(--gold);display:block}
+.vip .plan{background:var(--gold);color:#241a05;border-radius:8px;padding:6px;margin:10px 0;font-weight:600;font-size:13px}
+.vip .d{font-size:12px;color:var(--mute)}
+main{padding:20px 24px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.top{display:flex;gap:14px;align-items:center}
+.search{flex:1;max-width:710px;background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:0 18px;display:flex;align-items:center;gap:10px}
+.search input{flex:1;background:none;border:0;color:var(--text);font:inherit;padding:14px 0;outline:0}
+.search input::placeholder{color:var(--mute)}
+.top .sp{flex:1}
+.avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#6b4f1c);display:grid;place-items:center;color:#1b1608;font-weight:700}
+.bell{color:var(--gold);font-size:22px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.card h3{font-size:17px;font-weight:600;margin-bottom:10px}
+.kpi .l{color:var(--mute);font-size:14px}
+.kpi .v{font-size:30px;font-weight:700;margin:2px 0;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+.kpi svg{width:100%;height:64px;display:block;margin-top:6px}
+.row2{display:grid;grid-template-columns:1.05fr 1fr;gap:18px}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.head h3{margin:0;font-size:19px}
+.btn{background:linear-gradient(90deg,#e0bd74,#c39a4b);color:#1b1608;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}
+th{color:var(--mute);font-weight:500;text-align:start;padding:10px 6px;border-bottom:1px solid var(--line)}
+td{padding:11px 6px;border-bottom:1px solid #1a2850;font-variant-numeric:tabular-nums}
+tr.sel td{background:#142450}
+td.n{display:flex;align-items:center;gap:8px}
+.dot{width:14px;height:14px;border-radius:3px;background:#1f8f55;display:inline-block}
+a.more{color:var(--gold);font-size:13px;display:inline-block;margin-top:10px;text-decoration:none}
+.chart{position:relative}
+.chart svg{width:100%;height:auto;display:block}
+.grid3b{display:grid;grid-template-columns:1fr 1.2fr .8fr;gap:18px}
+.bar{display:grid;grid-template-columns:44px 1fr 60px;align-items:center;gap:10px;margin:14px 0;font-size:14px}
+.bar i{display:block;height:14px;border-radius:3px;background:linear-gradient(90deg,#e0bd74,#b98f3f)}
+.al{display:flex;gap:12px;align-items:center;margin:14px 0;font-size:14px}
+.al .t{color:var(--mute);font-size:12px;margin-inline-start:auto;white-space:nowrap}
+.al .b{width:30px;height:30px;border-radius:50%;background:#1a2850;display:grid;place-items:center;color:var(--gold);flex:none}
+.tool{display:flex;align-items:center;justify-content:space-between;width:100%;margin:8px 0;padding:10px 14px;background:#1b2447;border:1px solid #6b5628;border-radius:10px;color:var(--gold);font:inherit;cursor:pointer}
+.tool:hover{background:#222c55}
+@media (max-width:1100px){.grid3,.row2,.grid3b{grid-template-columns:1fr}}
+@media (max-width:760px){.app{grid-template-columns:1fr}aside{flex-direction:row;overflow-x:auto;padding:10px;align-items:center}.logo,.vip{display:none}nav{display:flex;gap:4px}nav button{white-space:nowrap}main{padding:14px}}
+.mu{color:var(--mute);font-size:12px}.tw{max-height:420px;overflow:auto}th{position:sticky;top:0;background:var(--panel)}.breadth{height:8px;border-radius:4px;background:var(--down);margin-top:14px;overflow:hidden}.breadth i{display:block;height:100%;background:var(--up)}.head{flex-wrap:wrap}</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="logo">
+    <svg viewBox="0 0 44 44" aria-hidden="true"><rect x="4" y="28" width="8" height="12"/><rect x="15" y="20" width="8" height="20"/><rect x="26" y="12" width="8" height="28"/><rect x="37" y="4" width="5" height="36"/></svg>
+    <b>PrivateAnalytics</b><span>تحليلات الأسهم</span>
+  </div>
+  <nav id="nav"></nav>
+  <div class="vip">
+    <small>👑 مرحباً بك، مستثمر مميز</small>
+    <div class="plan">الخطة الاحترافية</div>
+    <div class="d">تاريخ الانتهاء: 31-12-2026</div>
+  </div>
+</aside>
+<main>
+  <div class="top">
+    <label class="search"><span aria-hidden="true">🔍</span><input id="q" placeholder="ابحث عن سهم، قطاع أو مؤشر..." aria-label="بحث"></label>
+    <div class="sp" id="st" style="color:var(--mute);font-size:12px;text-align:center"></div>
+    <span class="bell" aria-label="التنبيهات">🔔</span>
+    <div class="avatar" aria-hidden="true">م</div>
+  </div>
+
+  <section class="grid3" id="kpis"></section>
+
+  <section class="row2">
+    <div class="card">
+      <div class="head"><h3>ماسح الأسهم</h3><span class="mu" id="cnt"></span><select id="sigf" aria-label="الإشارة"><option value="all">كل الإشارات</option><option value="شراء">شراء</option><option value="بيع">بيع</option><option value="محايد">محايد</option></select></div>
+      <div class="tw"><table><thead><tr><th>السهم</th><th>التغير %</th><th>السعر</th><th>الإشارة</th></tr></thead><tbody id="tb"></tbody></table></div>
+      
+    </div>
+    <div class="card">
+      <div class="head"><h3>أداء السوق خلال 30 يوم</h3>
+        <select id="mkt" aria-label="السوق"><option value="tasi">السعودية</option><option value="sp">أمريكا</option></select></div>
+      <div class="chart"><svg id="main" viewBox="0 0 560 280"></svg></div>
+    </div>
+  </section>
+
+  <section class="grid3b">
+    <div class="card"><h3>أبرز التنبيهات</h3><div id="al"></div></div>
+    <div class="card"><h3>أقوى القطاعات أداءً</h3><div id="sec"></div></div>
+    <div class="card"><h3>أدوات سريعة</h3>
+      <button class="tool">تحليل سهم <span>📈</span></button>
+      <button class="tool">مقارنة الأسهم <span>⚖</span></button>
+      <button class="tool">تقرير السوق <span>📄</span></button>
+    </div>
+  </section>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n).toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=n=>(n>=0?'+':'')+fmt(n)+'%';
+let D=null,filt='all';
+
+const items=[["الرئيسية","⌂"],["ماسح الأسهم","◎"],["التحليلات المتقدمة","✦"],["القطاعات والأسواق","▦"],["التنبيهات","🔔"],["التقارير","📄"],["الإعدادات","⚙"]];
+const nav=$('nav');
+items.forEach((it,i)=>{const b=document.createElement('button');b.innerHTML='<span class="ico">'+it[1]+'</span>'+it[0];if(i==0)b.className='on';
+b.onclick=()=>{nav.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')};nav.appendChild(b)});
+
+function spark(id,vals,up){const mn=Math.min(...vals),mx=Math.max(...vals),c=up?'#2fd47a':'#f0525a';
+const p=vals.map((y,i)=>[i/(vals.length-1)*300,60-((y-mn)/((mx-mn)||1))*54]);
+const l=p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+$(id).innerHTML=`<defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${l} L300 64 L0 64Z" fill="url(#g${id})"/><path d="${l}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/>`}
+
+function kpis(){
+const st=D.stocks,up=st.filter(s=>s.chg>0).length,dn=st.filter(s=>s.chg<0).length,pct=Math.round(up/st.length*100);
+const ix=(t,k,id)=>{const c=D.charts[k];return c?`<div class="card kpi"><div class="l">${t}</div><div class="v">${fmt(c.price)}</div><div class="${c.chg>=0?'up':'down'}">${c.chg>=0?'▲':'▼'} ${sg(c.chg)}</div><svg id="${id}" viewBox="0 0 300 64" preserveAspectRatio="none"></svg></div>`:`<div class="card kpi"><div class="l">${t}</div><div class="v">—</div></div>`};
+$('kpis').innerHTML=`<div class="card kpi"><div class="l">اتساع السوق (صاعد / هابط)</div><div class="v"><span class="up">${up}</span> / <span class="down">${dn}</span></div><div class="l">من ${st.length} سهم</div><div class="breadth"><i style="width:${pct}%"></i></div></div>`+ix('مؤشر السوق الأمريكي (S&P 500)','sp','s1')+ix('سوق السعودية (TASI)','tasi','s2');
+if(D.charts.sp)spark('s1',D.charts.sp.vals,D.charts.sp.chg>=0);
+if(D.charts.tasi)spark('s2',D.charts.tasi.vals,D.charts.tasi.chg>=0)}
+
+function table(){const q=$('q').value.trim();
+let l=D.stocks.filter(s=>(filt=='all'||s.signal==filt)&&(!q||s.name.includes(q)||s.code.includes(q)||s.sector.includes(q))).sort((a,b)=>b.chg-a.chg);
+$('cnt').textContent=l.length+' سهم';
+$('tb').innerHTML=l.map(s=>{const buy=s.signal=="شراء",sell=s.signal=="بيع",cl=buy?'up':sell?'down':'';return `<tr><td class="n"><span class="dot"></span>${s.name} <small class="mu">${s.code}</small></td><td class="${s.chg>=0?'up':'down'}" dir="ltr" style="text-align:right">${sg(s.chg)}</td><td dir="ltr" style="text-align:right">${fmt(s.price)}</td><td class="${cl}">${buy?'▲ ':sell?'▼ ':'• '}${s.signal}</td></tr>`}).join('')}
+
+function main(){const c=D.charts[$('mkt').value];if(!c){$('main').innerHTML='';return}
+const d=c.vals,mn=Math.min(...d),mx=Math.max(...d),pad=(mx-mn)*.1||1,lo=mn-pad,hi=mx+pad;
+const W=560,H=280,L=20,R=70,T=20,B=40;
+const Y=v=>H-B-((v-lo)/(hi-lo))*(H-B-T-30)-10;
+const P=d.map((y,i)=>[L+i/(d.length-1)*(W-L-R),Y(y)]);
+const line=P.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+let g='';for(let i=0;i<5;i++){const y=T+i*(H-B-T)/4,val=hi-i*(hi-lo)/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#22335f" stroke-dasharray="3 4"/><text x="${W-R+8}" y="${y+4}" fill="#8d9ab8" font-size="12">${Math.round(val).toLocaleString('en')}</text>`}
+let x='';[0,.33,.66,1].forEach(f=>{const i=Math.round(f*(d.length-1));x+=`<text x="${P[i][0]}" y="${H-12}" fill="#8d9ab8" font-size="12" text-anchor="middle">${c.dates[i]}</text>`});
+const last=P[P.length-1];
+$('main').innerHTML=`<defs><linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b46a" stop-opacity=".55"/><stop offset="1" stop-color="#d9b46a" stop-opacity=".02"/></linearGradient></defs>${g}${x}<path d="${line} L${last[0]} ${H-B} L${P[0][0]} ${H-B}Z" fill="url(#gm)"/><path d="${line}" fill="none" stroke="#d9b46a" stroke-width="2.2"/>${P.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="2.6" fill="#e8c77f"/>`).join('')}<rect x="${last[0]-60}" y="${last[1]-38}" width="92" height="26" rx="6" fill="#e8c77f"/><text x="${last[0]-14}" y="${last[1]-20}" text-anchor="middle" fill="#1b1608" font-weight="700" font-size="13">${fmt(c.price)}</text>`}
+
+function side(){
+const top=D.sectors.slice(0,3),m=Math.max(...top.map(s=>Math.abs(s.chg)),.01);
+$('sec').innerHTML=top.map(s=>`<div class="bar"><span>${s.name}</span><i style="width:${Math.max(8,Math.abs(s.chg)/m*100)}%"></i><span class="${s.chg>=0?'up':'down'}" dir="ltr">${sg(s.chg)}</span></div>`).join('');
+$('al').innerHTML=D.alerts.length?D.alerts.map(a=>`<div class="al"><span class="b">🔔</span><span>${a.text}</span><span class="t">اليوم</span></div>`).join(''):'<div class="mu">لا توجد تنبيهات حالياً</div>'}
+
+function paint(){kpis();table();main();side();$('st').textContent='آخر تحديث: '+D.updated}
+async function load(){try{const r=await fetch('/api/data');if(!r.ok)throw 0;D=await r.json();paint()}catch(e){$('st').textContent='تعذر جلب البيانات، تأكد أن server.py شغّال وأن الإنترنت متصل'}}
+$('q').addEventListener('input',()=>D&&table());
+$('sigf').onchange=e=>{filt=e.target.value;D&&table()};
+$('mkt').onchange=()=>D&&main();
+load();setInterval(load,60000);
+</script>
+</body>
+</html>
