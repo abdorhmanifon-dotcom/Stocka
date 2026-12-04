@@ -254,7 +254,7 @@ def analyze(row):
         return {"sym": sym, "code": code, "name": name or res["meta"].get("shortName") or code, "sector": sector,
                 "price": round(C[-1], 2), "chg": round((C[-1] / C[-2] - 1) * 100, 2), "vol": V[-1],
                 "value": round(C[-1] * V[-1]), "rsi": round(r, 1), "vr": round(vr, 2), "score": score,
-                "signal": sig(score), "cap": CAP.get(code, ""), "pats": P, "closes": C[-30:], "ts": T[-30:]}
+                "signal": sig(score), "cap": CAP.get(code, ""), "dh": round(H[-1], 2), "dl": round(L[-1], 2), "gap": round((O[-1] / C[-2] - 1) * 100, 2), "pats": P, "closes": C[-30:], "ts": T[-30:]}
     except Exception:
         return None
 
@@ -353,7 +353,7 @@ def universe(m):
     ar = {r[0]: r for r in base}
     rows = [(r[0], ar[r[0]][1] if r[0] in ar else r[1], r[2], "us") for r in _sp]
     have = {r[0] for r in rows}
-    return rows + [r for r in base if r[0] not in have]
+    return rows + [r for r in base if r[0] not in have] + [e for e in list(extras.values()) if e[0] not in have]
 
 
 store = {"sa": {}, "us": {}}
@@ -361,6 +361,8 @@ info = {m: {"done": 0, "total": 0, "idx": None, "upd": ""} for m in store}
 
 
 def cycle(m):
+    if m == "us":
+        movers()
     rows, st = universe(m), info[m]
     st["total"], st["done"] = len(rows), 0
     for sym in (("^TASI.SR", "TASI.SR", "^TASI") if m == "sa" else ("^GSPC",)):
@@ -418,6 +420,8 @@ def worker(m, every):
         try:
             cycle(m)
             alerts_tg(m)
+            if m == "us":
+                float_fill()
             if m == "sa" and not did:
                 did = True
                 discover()
@@ -434,7 +438,7 @@ def snapshot(m):
         sec.setdefault(s["sector"], []).append(s["chg"])
     sectors = sorted(({"name": k, "chg": round(avg(v), 2), "n": len(v)} for k, v in sec.items()), key=lambda x: -x["chg"])
     return {"m": m, "updated": st["upd"], "done": st["done"], "total": st["total"], "partial": st["done"] < st["total"],
-            "stocks": [{k: v for k, v in s.items() if k not in ("closes", "ts")} for s in S],
+            "stocks": [{**{k: v for k, v in s.items() if k not in ("closes", "ts")}, "fl": (FLT.get(s["sym"]) or {}).get("f"), "so": (FLT.get(s["sym"]) or {}).get("s")} for s in S],
             "sectors": sectors, "index": st["idx"] or proxy(S)}
 
 
@@ -499,6 +503,52 @@ def fund(sym):
            "fcf": g("financialData", "freeCashflow"), "inc": inc}
     _fc[sym] = (time.time(), out)
     return out
+
+
+FLT, extras = {}, {}
+
+
+def crumb_():
+    if not _crumb:
+        try:
+            _op.open("https://fc.yahoo.com", timeout=10)
+        except Exception:
+            pass
+        _crumb.append(_op.open("https://query1.finance.yahoo.com/v1/test/getcrumb", timeout=10).read().decode())
+    return _crumb[0]
+
+
+def movers():
+    """يوسّع قائمة الأمريكي بأسهم الحركة اليومية (رابحة، صغيرة، نشطة) من فاحصات ياهو الجاهزة."""
+    for scr in ("day_gainers", "small_cap_gainers", "most_actives", "aggressive_small_caps"):
+        try:
+            u = f"https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?count=100&scrIds={scr}&crumb={quote(crumb_())}"
+            for q in json.load(_op.open(u, timeout=15))["finance"]["result"][0].get("quotes", []):
+                s = q.get("symbol", "")
+                if s and s.isascii() and "." not in s and len(extras) < 400:
+                    extras.setdefault(s, (s, q.get("shortName") or s, "أخرى", "us"))
+                    CAP.setdefault(s, "X")
+        except Exception:
+            pass
+
+
+def float_one(sym):
+    try:
+        u = f"https://query1.finance.yahoo.com/v10/finance/quoteSummary/{quote(sym)}?modules=defaultKeyStatistics&crumb={quote(crumb_())}"
+        k = json.load(_op.open(u, timeout=15))["quoteSummary"]["result"][0]["defaultKeyStatistics"]
+        g = lambda n: k[n].get("raw") if isinstance(k.get(n), dict) else None
+        FLT[sym] = {"f": g("floatShares"), "s": g("sharesOutstanding"), "t": time.time()}
+    except Exception:
+        FLT[sym] = {"f": None, "s": None, "t": time.time()}
+
+
+def float_fill():
+    """يجلب الفلوت للأسهم الأكثر حركة أولاً (300 سهم كل دورة، ويتجدد كل 24 ساعة)."""
+    now = time.time()
+    todo = [x for x in list(store["us"]) if x not in FLT or now - FLT[x]["t"] > (86400 if FLT[x]["f"] else 21600)]
+    todo = sorted(todo, key=lambda x: -abs(store["us"][x]["chg"]))[:300]
+    with ThreadPoolExecutor(6) as ex:
+        list(ex.map(float_one, todo))
 
 
 def news(q):
