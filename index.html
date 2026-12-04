@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PrivateAnalytics – تحليلات الأسهم (بيانات حية)</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0a1330">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الأسهم">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0a1330;--panel:#0f1b3d;--panel2:#13224a;--line:#22335f;--text:#f1ece0;--mute:#8d9ab8;--gold:#d9b46a;--gold2:#b98f3f;--up:#2fd47a;--down:#f0525a;
@@ -455,6 +462,7 @@ ${SAVED().length?`<h3>شاشاتك المحفوظة</h3><div class="chips">${SAV
 
 function render(){drawNav();drawSeg();drawTk();({home:vHome,scan:vScan,scr:vScr,map:vMap,sec:vSec,news:vNews,rep:vRep,alr:vAlerts,stock:vStock})[view]();liveSet()}
 
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 render();refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);
 </script>
 </body>

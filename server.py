@@ -540,6 +540,46 @@ def live(sym):
             "time": f"{t.tm_hour:02d}:{t.tm_min:02d}:{t.tm_sec:02d}"}
 
 
+import struct, zlib
+
+MANIFEST = {"name": "PrivateAnalytics - تحليلات الأسهم", "short_name": "الأسهم", "lang": "ar", "dir": "rtl",
+            "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#0a1330", "theme_color": "#0a1330",
+            "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+                      {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
+SW = """self.addEventListener('install',e=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
+self.addEventListener('fetch',e=>{if(e.request.mode=='navigate'){e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open('v1').then(x=>x.put('/',c));return r}).catch(()=>caches.match('/')))}});"""
+_ic = {}
+
+
+def icon(n):
+    if n in _ic:
+        return _ic[n]
+    bg, gold = (10, 19, 48), (217, 180, 106)
+    bars = [(.22, .56, .34, .76), (.38, .44, .50, .76), (.54, .32, .66, .76), (.70, .20, .82, .76)]
+    rows = []
+    for y in range(n):
+        fy, row = y / n, bytearray([0])
+        for x in range(n):
+            fx = x / n
+            row += bytes(gold if any(a <= fx <= c and b <= fy <= d for a, b, c, d in bars) else bg)
+        rows.append(bytes(row))
+
+    def ch(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    _ic[n] = b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", n, n, 8, 2, 0, 0, 0)) + ch(b"IDAT", zlib.compress(b"".join(rows), 6)) + ch(b"IEND", b"")
+    return _ic[n]
+
+
+def static(p):
+    if p == "/manifest.json":
+        return json.dumps(MANIFEST, ensure_ascii=False).encode(), "application/manifest+json; charset=utf-8"
+    if p == "/sw.js":
+        return SW.encode(), "application/javascript; charset=utf-8"
+    if p in ("/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"):
+        return icon({"/icon-192.png": 192, "/icon-512.png": 512}.get(p, 180)), "image/png"
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -549,7 +589,10 @@ class H(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         code, ct = 200, "application/json; charset=utf-8"
         try:
-            if u.path == "/api/market":
+            sp = static(u.path)
+            if sp:
+                out = sp
+            elif u.path == "/api/market":
                 out = snapshot(q.get("m", "sa"))
             elif u.path == "/api/stock":
                 out = detail(q["sym"])
@@ -567,7 +610,10 @@ class H(BaseHTTPRequestHandler):
                 out = search(q.get("q", ""))
             else:
                 out, ct = None, "text/html; charset=utf-8"
-            body = open(os.path.join(HERE, "index.html"), "rb").read() if out is None else json.dumps(out, ensure_ascii=False).encode()
+            if isinstance(out, tuple):
+                body, ct = out
+            else:
+                body = open(os.path.join(HERE, "index.html"), "rb").read() if out is None else json.dumps(out, ensure_ascii=False).encode()
         except Exception as e:
             code, body = 500, json.dumps({"error": str(e)}).encode()
         gz = len(body) > 1000 and "gzip" in self.headers.get("Accept-Encoding", "")
