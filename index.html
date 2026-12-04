@@ -88,6 +88,9 @@ a.more{color:var(--gold);font-size:13px;display:inline-block;margin-top:10px;tex
 .tk{display:flex;gap:22px;overflow-x:auto;font-size:13px;white-space:nowrap;padding:2px 4px;color:var(--mute)}.tk b{color:var(--text)}
 .heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.tile{border-radius:12px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:92px}.tile b{font-size:15px}.tile span{font-size:19px;font-weight:700}.tile small{opacity:.8}
 .sr div.sel{background:#1b2d63}mark{background:var(--gold);color:#1b1608;border-radius:3px;padding:0 2px}th.clk:hover{color:var(--gold)}.chart svg{max-height:420px}
+.crow{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;align-items:center}.crow input,.crow select,.chips select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+.tmap{position:relative;width:100%;padding-bottom:60%;border-radius:10px;overflow:hidden}.tile2{position:absolute;box-sizing:border-box;border:1px solid var(--bg);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;cursor:pointer;color:#fff;line-height:1.3}.tile2 b{font-size:12px}
+.card.fs{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;border-radius:0;padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
 </style>
 </head>
 <body>
@@ -128,7 +131,7 @@ let mk=ld('mk','sa'),view='home',prev='home',tab='up',secf='',sel='',rng='3mo',D
 const act=()=>mk=='both'?['sa','us']:[mk];
 const loading='<div class="card mu">جاري التحميل…</div>';
 
-const NAV=[['home','الرئيسية','⌂'],['scan','ماسح الأسهم','◎'],['alr','التنبيهات','🔔'],['sec','القطاعات','▦'],['news','الأخبار','📰'],['rep','التقارير','📄']];
+const NAV=[['home','الرئيسية','⌂'],['scan','ماسح الأسهم','◎'],['scr','السكرينر','🧮'],['map','الخريطة','🗺'],['alr','التنبيهات','🔔'],['sec','القطاعات','▦'],['news','الأخبار','📰'],['rep','التقارير','📄']];
 function drawNav(){$('nav').innerHTML=NAV.map(n=>`<button class="${view==n[0]?'on':''}" onclick="go('${n[0]}')"><span class="ico">${n[2]}</span>${n[1]}</button>`).join('')}
 function drawSeg(){$('seg').innerHTML=[['sa','السعودية'],['us','أمريكا'],['both','الاثنين']].map(s=>`<button class="${mk==s[0]?'on':''}" onclick="setMk('${s[0]}')">${s[1]}</button>`).join('')}
 function setMk(m){mk=m;sv('mk',m);secf='';if(view=='stock')view='home';render()}
@@ -203,7 +206,7 @@ const d=ST.d,N={'1mo':22,'3mo':66,'1y':9999}[rng],vals=d.vals.slice(-N),dt=d.dat
 const pos=d.hi52&&d.lo52?Math.round((d.price-d.lo52)/(d.hi52-d.lo52)*100):50;
 const S=[['الإغلاق السابق',fmt(d.prev)],['أدنى اليوم',fmt(d.lo)],['أعلى اليوم',fmt(d.hi)],['أدنى 52 أسبوع',fmt(d.lo52)],['أعلى 52 أسبوع',fmt(d.hi52)],['حجم التداول',fv(d.vol)],['متوسط الحجم (20 يوم)',fv(d.avgvol)],['قيمة التداول',fv(d.value)],['RSI (14)',d.rsi],['متوسط 20 يوم',fmt(d.sma20)],['متوسط 50 يوم',fmt(d.sma50)]];
 $('v').innerHTML=`${back}<div class="head" style="margin-top:12px"><div><h2>${esc(d.name)} <button class="chip" onclick="toggleWL('${d.sym}')">${WL().includes(d.sym)?'★ بقائمتي':'☆ تابع'}</button></h2><span class="mu">${d.sym} • ${esc(d.exch)} • ${d.cur}</span></div><div style="text-align:end"><div class="big" id="lp">${fmt(d.price)}</div><div id="lc" class="${cl(d.chg)}" dir="ltr">${d.chg>=0?'▲':'▼'} ${sg(d.chg)}</div><div class="mu" id="lt">● يتحدث تلقائياً كل 10 ثوانٍ</div></div></div>
-<div class="card">${chartCtl()}<div id="chw"></div></div>
+<div class="card ${cv.full?'fs':''}">${chartCtl()}<div id="chw" style="touch-action:pan-y;user-select:none" onpointerdown="cxDown(event)" onpointermove="cxMove(event)" onpointerup="cxUp(event)" onpointercancel="cxUp(event)" onpointerleave="cxLeave()" onwheel="cxWheel(event)"></div></div>
 <div class="card" style="margin-top:14px"><h3>نطاق 52 أسبوع</h3><div class="rng"><i style="inset-inline-start:${Math.min(98,Math.max(0,pos))}%"></i></div><div class="head mu"><span>${fmt(d.lo52)}</span><span>${fmt(d.hi52)}</span></div></div>
 <div class="stats" style="margin-top:14px">${S.map(x=>`<div><span class="mu">${x[0]}</span><b dir="ltr" style="text-align:start">${x[1]}</b></div>`).join('')}</div>
 <div class="card" style="margin-top:14px"><h3>الإشارة الفنية: <span class="${b?'up':e?'down':''}">${d.signal}</span></h3>${d.why.map(w=>`<div class="li" style="cursor:default">${w}</div>`).join('')}<div class="mu" style="margin-top:8px">حسابات آلية بسيطة وليست توصية استثمارية.</div></div>
@@ -289,7 +292,7 @@ function hv(e,svg,id){const c=CH[id],r=svg.getBoundingClientRect(),x=(e.clientX-
 o.setAttribute('cx',p[0]);o.setAttribute('cy',p[1]);o.setAttribute('opacity',1);const l=$(id+'l');l.setAttribute('x1',p[0]);l.setAttribute('x2',p[0]);l.setAttribute('opacity',.5);
 const t=$(id+'t');t.textContent=c.info?c.info[b]:fmt(c.vals[b])+'  •  '+c.dates[b];t.setAttribute('x',c.info?c.W/2:Math.min(Math.max(p[0],95),c.W-110))}
 
-const chartCtl=()=>`<div class="chips">${[['1d','اليوم'],['1w','أسبوع'],['1mo','شهر'],['3mo','3 أشهر'],['6mo','6 أشهر'],['1y','سنة']].map(r=>`<button class="chip ${rng==r[0]?'on':''}" onclick="setR('${r[0]}')">${r[1]}</button>`).join('')}</div><div class="chips">${[['candle','🕯 شموع'],['line','〰 خط']].map(t=>`<button class="chip ${ctype==t[0]?'on':''}" onclick="ctype='${t[0]}';sv('ct',ctype);vStock()">${t[1]}</button>`).join('')}${[['s20','متوسط 20'],['s50','متوسط 50'],['vol','حجم']].map(o=>`<button class="chip ${ov[o[0]]?'on':''}" onclick="ov['${o[0]}']=ov['${o[0]}']?0:1;vStock()">${o[1]}</button>`).join('')}</div>`;
+var chartCtl=()=>`<div class="chips">${[['1d','اليوم'],['1w','أسبوع'],['1mo','شهر'],['3mo','3 أشهر'],['6mo','6 أشهر'],['1y','سنة']].map(r=>`<button class="chip ${rng==r[0]?'on':''}" onclick="setR('${r[0]}')">${r[1]}</button>`).join('')}</div><div class="chips">${[['candle','🕯 شموع'],['line','〰 خط']].map(t=>`<button class="chip ${ctype==t[0]?'on':''}" onclick="ctype='${t[0]}';sv('ct',ctype);vStock()">${t[1]}</button>`).join('')}${[['s20','متوسط 20'],['s50','متوسط 50'],['vol','حجم']].map(o=>`<button class="chip ${ov[o[0]]?'on':''}" onclick="ov['${o[0]}']=ov['${o[0]}']?0:1;vStock()">${o[1]}</button>`).join('')}</div>`;
 function drawChart(){if(!ST||!ST.d||!$('chw'))return;const d=ST.d;PC[d.sym]=d.prev;
 const cd=rng=='1d'?(IT?{o:IT.o,h:IT.h,l:IT.l,c:IT.c,v:IT.v,dt:IT.t}:null):{o:d.o,h:d.h,l:d.l,c:d.vals,v:d.v,dt:d.dates};
 const N={'1d':9999,'1w':5,'1mo':22,'3mo':66,'6mo':132,'1y':9999}[rng];
@@ -324,7 +327,7 @@ function render(){drawNav();drawSeg();drawTk();({home:vHome,scan:vScan,sec:vSec,
 
 /* البحث المطوّر */
 const RC=()=>{try{return JSON.parse(ld('rc','[]'))}catch(e){return[]}};
-const openS0=openS;openS=function(sym){IT=null;const f=['sa','us'].map(m=>D[m]&&D[m].stocks.find(s=>s.sym==sym)).find(Boolean);sv('rc',JSON.stringify([{sym,name:f?f.name:sym},...RC().filter(x=>x.sym!=sym)].slice(0,6)));openS0(sym);if(rng=='1d')loadIT()};
+const openS0=openS;openS=function(sym){IT=null;cv.off=0;const f=['sa','us'].map(m=>D[m]&&D[m].stocks.find(s=>s.sym==sym)).find(Boolean);sv('rc',JSON.stringify([{sym,name:f?f.name:sym},...RC().filter(x=>x.sym!=sym)].slice(0,6)));openS0(sym);if(rng=='1d')loadIT()};
 const hl=t=>{const q=$('q').value.trim();if(!q)return t;try{return t.replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>')}catch(e){return t}};
 function drawSR(a,h,keep){srL=a.slice(0,10);if(!keep){sri=srL.length?0:-1;srH=h||''}const box=$('sr');
 box.innerHTML=(srH?`<div class="mu" style="cursor:default">${srH}</div>`:'')+(srL.map((s,i)=>`<div class="${i==sri?'sel':''}" onmousedown="openS('${s.sym}')"><span>${hl(esc(s.name))}</span><span class="mu">${s.sym}${s.chg!=null?` • <span class="${cl(s.chg)}">${sg(s.chg)}</span>`:''}${s.m?` <small class="tag">${s.m.toUpperCase()}</small>`:''}</span></div>`).join('')||'<div class="mu" style="cursor:default">لا نتائج…</div>');box.style.display='block'}
@@ -347,6 +350,110 @@ if(WS.readyState!=1)return;const w=new Set(wantSyms());w.forEach(s=>{if(!subd.ha
 function tick(s,p){const pc=PC[s],ch=pc?(p/pc-1)*100:null;
 if(view=='stock'&&s==sel&&ST&&ST.d&&$('lp')){ST.d.price=p;if(ch!=null)ST.d.chg=ch;$('lp').textContent=fmt(p);if(ch!=null){$('lc').textContent=(ch>=0?'▲ ':'▼ ')+sg(ch);$('lc').className=cl(ch)}$('lt').textContent='● لحظي (كل صفقة) • '+new Date().toLocaleTimeString('en-GB')}
 const a=$('r_'+s);if(a)a.textContent=fmt(p);const c=$('c_'+s);if(c&&ch!=null){c.textContent=sg(ch);c.className=cl(ch)}}
+
+
+/* ===== v5: شارت تفاعلي + خريطة السوق + سكرينر داخلي ===== */
+const cv={n:66,off:0,rsi:0,sr:0,draw:0,full:0};let CD=null,G=null,DRG=null;
+const hlGet=s=>{try{return JSON.parse(ld('hl_'+s,'[]'))}catch(e){return[]}};
+function rsiA(c,n=14){const o=[];let g=0,l=0;for(let i=0;i<c.length;i++){if(!i){o.push(null);continue}const d=c[i]-c[i-1];
+if(i<=n){g+=Math.max(d,0);l+=Math.max(-d,0);if(i==n){g/=n;l/=n;o.push(100-100/(1+(l?g/l:1e9)))}else o.push(null)}
+else{g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;o.push(100-100/(1+(l?g/l:1e9)))}}return o}
+
+function cxSvg(){const d=CD,tot=d.c.length,n=Math.min(Math.max(cv.n,10),tot);cv.n=n;cv.off=Math.max(0,Math.min(cv.off,tot-n));
+const e=tot-cv.off,s0=e-n,sl=a=>a.slice(s0,e),O=sl(d.o),Hh=sl(d.h),L=sl(d.l),C=sl(d.c),V=sl(d.v),dt=sl(d.dt);
+const W=600,Lm=6,R=58,T=22,PH=cv.full?300:220,VH=ov.vol?44:0,RH=cv.rsi?60:0,vy=T+PH+8,ry=vy+(VH?VH+8:0),Ht=ry+RH+24;
+const mn=Math.min(...L),mx=Math.max(...Hh),pd=(mx-mn)*.06||1,lo=mn-pd,hi=mx+pd,bw=(W-Lm-R)/n;
+const X=i=>Lm+(i+.5)*bw,Y=v=>T+(1-(v-lo)/(hi-lo))*PH,inr=v=>v>lo&&v<hi;
+let g='';for(let i=0;i<5;i++){const y=T+i*PH/4;g+=`<line x1="${Lm}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#22335f" stroke-dasharray="3 4"/><text x="${W-R+5}" y="${y+4}" fill="#8d9ab8" font-size="11">${fmt(hi-i*(hi-lo)/4,hi>1000?0:2)}</text>`}
+[0,.33,.66,1].forEach(f=>{const i=Math.round(f*(n-1));g+=`<text x="${X(i)}" y="${Ht-6}" fill="#8d9ab8" font-size="11" text-anchor="middle">${dt[i]}</text>`});
+let b='';
+if(ctype=='candle'){for(let i=0;i<n;i++){const c=C[i]>=O[i]?'#2fd47a':'#f0525a',y1=Y(Math.max(O[i],C[i])),y2=Y(Math.min(O[i],C[i]));b+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(Hh[i])}" y2="${Y(L[i])}" stroke="${c}"/><rect x="${X(i)-bw*.35}" y="${y1}" width="${Math.max(1,bw*.7)}" height="${Math.max(1,y2-y1)}" fill="${c}"/>`}}
+else{const ln=C.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');b=`<defs><linearGradient id="gx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b46a" stop-opacity=".45"/><stop offset="1" stop-color="#d9b46a" stop-opacity=".02"/></linearGradient></defs><path d="${ln}L${X(n-1)} ${T+PH}L${X(0)} ${T+PH}Z" fill="url(#gx)"/><path d="${ln}" fill="none" stroke="#d9b46a" stroke-width="2"/>`}
+const line=(arr,c)=>{const p=arr.map((v,i)=>v==null?null:X(i).toFixed(1)+' '+Y(v).toFixed(1)).filter(Boolean);return p.length>1?`<path d="M${p.join('L')}" fill="none" stroke="${c}" stroke-width="1.5"/>`:''};
+if(ov.s20)b+=line(sl(smaA(d.c,20)),'#5aa9ff');if(ov.s50)b+=line(sl(smaA(d.c,50)),'#c58bff');
+const hz=(v,c,t)=>inr(v)?`<line x1="${Lm}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="6 4"/><text x="${Lm+4}" y="${Y(v)-3}" fill="${c}" font-size="10">${t} ${fmt(v)}</text>`:'';
+if(cv.sr&&ST&&ST.d&&!d.intra){const v=ST.d.lv;b+=hz(v.r2,'#f0525a','م2')+hz(v.r1,'#f0525a','م1')+hz(v.s1,'#2fd47a','د1')+hz(v.s2,'#2fd47a','د2')}
+hlGet(sel).forEach(v=>{b+=hz(v,'#e8c77f','خط')});
+if(VH){const mv=Math.max(...V,1);for(let i=0;i<n;i++)b+=`<rect x="${X(i)-bw*.35}" y="${vy+VH-V[i]/mv*VH}" width="${Math.max(1,bw*.7)}" height="${V[i]/mv*VH}" fill="${C[i]>=O[i]?'#2fd47a':'#f0525a'}" opacity=".45"/>`}
+if(RH){const ra=sl(rsiA(d.c)),ry2=v=>ry+(1-v/100)*RH;b+=`<rect x="${Lm}" y="${ry}" width="${W-Lm-R}" height="${RH}" fill="none" stroke="#22335f"/>`+[30,70].map(v=>`<line x1="${Lm}" x2="${W-R}" y1="${ry2(v)}" y2="${ry2(v)}" stroke="#22335f" stroke-dasharray="3 4"/><text x="${W-R+5}" y="${ry2(v)+4}" fill="#8d9ab8" font-size="10">${v}</text>`).join('');
+const p=ra.map((v,i)=>v==null?null:X(i).toFixed(1)+' '+ry2(v).toFixed(1)).filter(Boolean);if(p.length>1)b+=`<path d="M${p.join('L')}" fill="none" stroke="#c58bff" stroke-width="1.5"/><text x="${Lm+4}" y="${ry+11}" fill="#c58bff" font-size="10">RSI ${fmt(ra[ra.length-1],0)}</text>`}
+G={W,Ht,T,PH,lo,hi,bw,Lm,n,X:null,info:C.map((v,i)=>`O ${fmt(O[i])}  H ${fmt(Hh[i])}  L ${fmt(L[i])}  C ${fmt(v)}  V ${fv(V[i])}  ${dt[i]}`),Cy:C.map(Y),Cx:C.map((v,i)=>X(i)),tot};
+return `<svg viewBox="0 0 ${W} ${Ht}" style="${cv.draw?'cursor:crosshair':''}">${g}${b}<line id="xl" y1="${T}" y2="${ry+RH}" stroke="#8d9ab8" opacity="0"/><line id="xh" x1="${Lm}" x2="${W-R}" stroke="#8d9ab8" opacity="0"/><rect id="xpb" x="${W-R}" width="${R-2}" height="16" fill="#e8c77f" opacity="0"/><text id="xpt" x="${W-R+4}" font-size="10.5" fill="#1b1608" font-weight="700" opacity="0"></text><text id="xt" x="${W/2}" y="13" font-size="11" fill="#f1ece0" font-weight="700" text-anchor="middle" direction="ltr"></text></svg>`}
+const cxDraw=()=>{if(CD&&$('chw'))$('chw').innerHTML=cxSvg()};
+const cxPos=e=>{const r=$('chw').getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*G.W,y:(e.clientY-r.top)/r.height*G.Ht,rw:r.width}};
+function cxDown(e){if(!G)return;DRG={x:e.clientX,off:cv.off,mv:0};try{$('chw').setPointerCapture(e.pointerId)}catch(x){}}
+function cxMove(e){if(!G)return;const p=cxPos(e);
+if(DRG){const dx=e.clientX-DRG.x;if(Math.abs(dx)>4)DRG.mv=1;if(DRG.mv&&!cv.draw){cv.off=DRG.off+Math.round(dx/p.rw*G.W/G.bw);cxDraw();return}}
+let i=Math.round((p.x-G.Lm)/G.bw-.5);i=Math.max(0,Math.min(G.n-1,i));const x=G.Cx[i],a=(id,o)=>{const t=$(id);if(t)for(const k in o)t.setAttribute(k,o[k])};
+a('xl',{x1:x,x2:x,opacity:.5});const inP=p.y>=G.T&&p.y<=G.T+G.PH;
+a('xh',{y1:p.y,y2:p.y,opacity:inP?.5:0});a('xpb',{y:p.y-8,opacity:inP?1:0});
+const pr=G.lo+(1-(p.y-G.T)/G.PH)*(G.hi-G.lo);a('xpt',{y:p.y+4,opacity:inP?1:0});const t=$('xpt');if(t)t.textContent=fmt(pr);
+const x2=$('xt');if(x2)x2.textContent=G.info[i]}
+function cxUp(e){if(DRG&&!DRG.mv&&cv.draw&&G){const p=cxPos(e);if(p.y>=G.T&&p.y<=G.T+G.PH){const v=+(G.lo+(1-(p.y-G.T)/G.PH)*(G.hi-G.lo)).toFixed(2),h=hlGet(sel);h.push(v);sv('hl_'+sel,JSON.stringify(h));cxDraw()}}DRG=null}
+function cxLeave(){['xl','xh','xpb','xpt'].forEach(id=>{const t=$(id);if(t)t.setAttribute('opacity',0)})}
+function cxWheel(e){if(!CD)return;e.preventDefault();cv.n=Math.round(cv.n*(e.deltaY>0?1.15:.87));cxDraw()}
+function cxZ(f){if(!CD)return;cv.n=Math.round(cv.n*f);cxDraw()}
+function cxT(k){cv[k]=cv[k]?0:1;vStock()}
+function cxClr(){sv('hl_'+sel,'[]');cxDraw()}
+function drawChart(){if(!ST||!ST.d||!$('chw'))return;const d=ST.d;PC[d.sym]=d.prev;
+CD=rng=='1d'?(IT?{o:IT.o,h:IT.h,l:IT.l,c:IT.c,v:IT.v,dt:IT.t,intra:1}:null):{o:d.o,h:d.h,l:d.l,c:d.vals,v:d.v,dt:d.dates};
+if(!CD||CD.c.length<2){G=null;$('chw').innerHTML='<div class="mu" style="padding:30px">جاري تحميل بيانات اليوم… (قد لا تتوفر والسوق مغلق)</div>';return}cxDraw()}
+function setR(r){rng=r;cv.n={'1d':9999,'1w':5,'1mo':22,'3mo':66,'6mo':132,'1y':9999}[r];cv.off=0;if(r=='1d'){IT=null;loadIT()}vStock()}
+chartCtl=()=>{const c=(t,on,f)=>`<button class="chip ${on?'on':''}" onclick="${f}">${t}</button>`;
+return `<div class="chips">${[['1d','اليوم'],['1w','أسبوع'],['1mo','شهر'],['3mo','3 أشهر'],['6mo','6 أشهر'],['1y','سنة']].map(r=>c(r[1],rng==r[0],`setR('${r[0]}')`)).join('')}</div>
+<div class="chips">${c('🕯 شموع',ctype=='candle',"ctype='candle';sv('ct',ctype);vStock()")}${c('〰 خط',ctype=='line',"ctype='line';sv('ct',ctype);vStock()")}${c('متوسط 20',ov.s20,"ov.s20=ov.s20?0:1;vStock()")}${c('متوسط 50',ov.s50,"ov.s50=ov.s50?0:1;vStock()")}${c('حجم',ov.vol,"ov.vol=ov.vol?0:1;vStock()")}${c('RSI',cv.rsi,"cxT('rsi')")}${c('دعم/مقاومة',cv.sr,"cxT('sr')")}</div>
+<div class="chips">${c('➖',0,'cxZ(1.3)')}${c('➕',0,'cxZ(.75)')}${c('↺ إعادة',0,'cv.off=0;setR(rng)')}${c('✏️ خط أفقي',cv.draw,"cxT('draw')")}${c('🗑 مسح الخطوط',0,'cxClr()')}${c('⤢ ملء الشاشة',cv.full,"cxT('full')")}</div><div class="mu" style="font-size:12px;margin-bottom:6px">اسحب لتحريك الشارت • عجلة الماوس أو ➕➖ للتكبير • ✏️ ثم اضغط على الشارت لرسم مستوى</div>`};
+
+/* ===== خريطة السوق ===== */
+let mm='value';
+function tm(it,x,y,w,h,o){if(!it.length)return;if(it.length==1){o.push({...it[0],x,y,w,h});return}
+const tot=it.reduce((s,i)=>s+i.a,0);let acc=0,k=0;while(k<it.length-1&&acc+it[k].a<tot/2){acc+=it[k].a;k++}if(!k)k=1;
+const A=it.slice(0,k),B=it.slice(k),fa=A.reduce((s,i)=>s+i.a,0)/tot;
+if(w>=h){tm(A,x,y,w*fa,h,o);tm(B,x+w*fa,y,w*(1-fa),h,o)}else{tm(A,x,y,w,h*fa,o);tm(B,x,y+h*fa,w,h*(1-fa),o)}}
+function vMap(){$('v').innerHTML=`<div class="head"><h2>خريطة السوق</h2></div><div class="chips">${[['value','حسب قيمة التداول'],['vol','حسب الحجم'],['eq','أحجام متساوية']].map(m=>`<button class="chip ${mm==m[0]?'on':''}" onclick="mm='${m[0]}';vMap()">${m[1]}</button>`).join('')}${secf?`<button class="chip on" onclick="secf='';vMap()">القطاع: ${secf} ✕</button>`:''}</div><div class="${mk=='both'?'two':''}">${act().map(m=>{const d=D[m];if(!d||!d.stocks.length)return loading;
+let l=d.stocks.filter(s=>!secf||s.sector==secf).map(s=>({...s,a:mm=='eq'?1:Math.max(s[mm],1)})).sort((a,b)=>b.a-a.a).slice(0,m=='us'?110:80),o=[];tm(l,0,0,100,60,o);
+return `<div class="card"><h3>${MN[m]} • الحجم والاتجاه • ${l.length} سهم (اللون = التغير)</h3><div class="tmap">${o.map(s=>{const a=(.25+Math.min(Math.abs(s.chg)/4,1)*.6).toFixed(2),c=s.chg>=0?'47,170,110':'220,70,80';
+return `<div class="tile2" style="left:${s.x}%;top:${s.y/.6}%;width:${s.w}%;height:${s.h/.6}%;background:rgba(${c},${a})" onclick="openS('${s.sym}')" title="${esc(s.name)} ${sg(s.chg)}">${s.w>5&&s.h>5?`<b>${esc(s.code)}</b><span dir="ltr">${sg(s.chg)}</span>`:''}</div>`}).join('')}</div></div>`}).join('')}</div>`}
+
+/* ===== السكرينر الداخلي ===== */
+const SF=[['price','السعر','n'],['chg','التغير %','n'],['vol','الحجم','n'],['value','قيمة التداول','n'],['vr','نسبة السيولة (x)','n'],['rsi','RSI','n'],['score','درجة الإشارة','n'],['signal','الإشارة','s'],['sector','القطاع','s'],['cap','حجم الشركة (أمريكا)','s'],['pat','النموذج الفني','p']];
+const NO=[['>','أكبر من'],['<','أصغر من'],['>=','أكبر أو يساوي'],['<=','أصغر أو يساوي'],['=','يساوي']],SO=[['=','يساوي'],['!=','لا يساوي']],PO=[['has','يحتوي'],['not','لا يحتوي']];
+let SC;try{SC=JSON.parse(ld('scc','null'))}catch(e){}SC=SC||[{f:'vr',o:'>=',v:'2'},{f:'chg',o:'>',v:'0'}];
+let scK='score',scD=-1;
+const SAVED=()=>{try{return JSON.parse(ld('scs','[]'))}catch(e){return[]}};
+const PRESETS=[['اختراق بسيولة',[{f:'pat',o:'has',v:'اختراق مقاومة 20 يوم بسيولة'}]],['سيولة مفاجئة صاعدة',[{f:'vr',o:'>=',v:'2'},{f:'chg',o:'>',v:'0'}]],['تشبّع بيعي + انعكاس',[{f:'rsi',o:'<',v:'35'},{f:'score',o:'>=',v:'1'}]],['اتجاه صاعد قوي',[{f:'pat',o:'has',v:'اتجاه صاعد'},{f:'rsi',o:'>',v:'50'},{f:'rsi',o:'<',v:'70'}]],['ضغط بيعي',[{f:'vr',o:'>=',v:'2'},{f:'chg',o:'<',v:'-1'}]]];
+const allS=()=>act().flatMap(m=>(D[m]?D[m].stocks:[]).map(s=>({...s,m})));
+function opts(f){if(f=='signal')return['شراء','بيع','محايد'].map(x=>[x,x]);if(f=='cap')return[['L','كبيرة'],['M','متوسطة'],['S','صغيرة']];
+const a=allS();if(f=='sector')return[...new Set(a.map(s=>s.sector))].sort().map(x=>[x,x]);return[...new Set(a.flatMap(s=>s.pats.map(p=>p[0])))].sort().map(x=>[x,x])}
+function pass(s,c){if(c.f=='pat'){const h=s.pats.some(p=>p[0]==c.v);return c.o=='has'?h:!h}
+if(c.f=='signal'||c.f=='sector'||c.f=='cap')return c.o=='='?String(s[c.f])==c.v:String(s[c.f])!=c.v;
+const a=s[c.f],b=parseFloat(c.v);if(isNaN(b))return true;return c.o=='>'?a>b:c.o=='<'?a<b:c.o=='>='?a>=b:c.o=='<='?a<=b:a==b}
+const scSave=()=>sv('scc',JSON.stringify(SC));
+function scF(i,f){const t=SF.find(x=>x[0]==f)[2];SC[i]={f,o:t=='n'?'>':t=='s'?'=':'has',v:t=='n'?'0':(opts(f)[0]||['',''])[0]};scSave();vScr()}
+function scSet(i,k,v){SC[i][k]=v;scSave();vScr()}
+const scDel=i=>{SC.splice(i,1);scSave();vScr()},scAdd=()=>{SC.push({f:'chg',o:'>',v:'0'});scSave();vScr()};
+const scLoad=c=>{SC=JSON.parse(JSON.stringify(c));scSave();vScr()};
+function scName(){const n=prompt('اسم الشاشة:');if(!n)return;const s=SAVED().filter(x=>x.n!=n);s.push({n,c:SC});sv('scs',JSON.stringify(s));vScr()}
+const scRm=n=>{sv('scs',JSON.stringify(SAVED().filter(x=>x.n!=n)));vScr()};
+const scSrt=k=>{if(scK==k)scD=-scD;else{scK=k;scD=-1}vScr()};
+function csv(rows){const h=['الرمز','الاسم','القطاع','السعر','التغير%','الحجم','القيمة','السيولة','RSI','الدرجة','الإشارة'];
+const t=[h,...rows.map(s=>[s.sym,s.name,s.sector,s.price,s.chg,s.vol,s.value,s.vr,s.rsi,s.score,s.signal])].map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='screener.csv';a.click()}
+const condRow=(c,i)=>{const F=SF.find(x=>x[0]==c.f),ops=F[2]=='n'?NO:F[2]=='s'?SO:PO;
+const val=F[2]=='n'?`<input type="number" step="any" value="${esc(c.v)}" onchange="scSet(${i},'v',this.value)" style="width:100px">`:`<select onchange="scSet(${i},'v',this.value)">${opts(c.f).map(x=>`<option value="${esc(x[0])}" ${x[0]==c.v?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
+return `<div class="crow"><select onchange="scF(${i},this.value)">${SF.map(x=>`<option value="${x[0]}" ${x[0]==c.f?'selected':''}>${x[1]}</option>`).join('')}</select><select onchange="scSet(${i},'o',this.value)">${ops.map(x=>`<option value="${x[0]}" ${x[0]==c.o?'selected':''}>${x[1]}</option>`).join('')}</select>${val}<button class="chip" onclick="scDel(${i})">✕</button></div>`};
+let SCR=[];
+function vScr(){SCR=allS().filter(s=>SC.every(c=>pass(s,c)));SCR.sort((a,b)=>scD*(scK=='name'?-a.name.localeCompare(b.name,'ar'):a[scK]-b[scK])||b.vr-a.vr);
+VIS=SCR.filter(s=>s.m=='us').slice(0,40).map(s=>s.sym);SCR.slice(0,200).forEach(s=>{PC[s.sym]=s.price/(1+s.chg/100)});
+const th=(k,t)=>`<th class="clk" onclick="scSrt('${k}')">${t}${scK==k?(scD<0?' ▼':' ▲'):''}</th>`;
+$('v').innerHTML=`<div class="head"><h2>السكرينر الداخلي</h2><span class="mu">${SCR.length} سهم مطابق من ${allS().length}</span></div>
+<div class="card"><h3>شاشات جاهزة</h3><div class="chips">${PRESETS.map((p,i)=>`<button class="chip" onclick="scLoad(PRESETS[${i}][1])">${p[0]}</button>`).join('')}</div>
+${SAVED().length?`<h3>شاشاتك المحفوظة</h3><div class="chips">${SAVED().map(s=>`<span class="chip" onclick="scLoad(SAVED().find(x=>x.n=='${esc(s.n)}').c)">${esc(s.n)} <b onclick="event.stopPropagation();scRm('${esc(s.n)}')">✕</b></span>`).join('')}</div>`:''}
+<h3 style="margin-top:12px">الشروط (كلها لازم تتحقق)</h3>${SC.map(condRow).join('')||'<div class="mu">بدون شروط: كل الأسهم</div>'}
+<div class="chips" style="margin-top:10px"><button class="btn" onclick="scAdd()">+ شرط</button><button class="chip" onclick="scName()">💾 حفظ الشاشة</button><button class="chip" onclick="csv(SCR)">⬇ تصدير CSV</button><button class="chip" onclick="SC=[];scSave();vScr()">مسح الشروط</button></div></div>
+<div class="card" style="margin-top:14px"><div class="tw"><table><thead><tr>${th('name','السهم')}${th('price','السعر')}${th('chg','التغير')}${th('vr','السيولة')}${th('rsi','RSI')}${th('score','الإشارة')}</tr></thead><tbody>${SCR.slice(0,200).map(s=>{const b=s.signal=='شراء',e=s.signal=='بيع';return `<tr class="clk" onclick="openS('${s.sym}')"><td class="n"><span class="dot"></span>${esc(s.name)} <small class="mu">${s.code}</small>${mk=='both'?`<small class="tag">${s.m.toUpperCase()}</small>`:''}</td><td id="r_${s.sym}" dir="ltr" style="text-align:right">${fmt(s.price)}</td><td id="c_${s.sym}" class="${cl(s.chg)}" dir="ltr" style="text-align:right">${sg(s.chg)}</td><td>${s.vr.toFixed(1)}x</td><td>${s.rsi}</td><td class="${b?'up':e?'down':''}">${b?'▲ ':e?'▼ ':'• '}${s.signal} <small class="mu">(${s.score>0?'+':''}${s.score})</small></td></tr>`}).join('')||'<tr><td colspan="6" class="mu">لا توجد أسهم مطابقة، خفّف الشروط</td></tr>'}</tbody></table></div>${SCR.length>200?'<div class="mu" style="margin-top:8px">عرض أول 200 فقط، ضيّق الشروط أو صدّر CSV.</div>':''}</div>`;liveSet()}
+
+function render(){drawNav();drawSeg();drawTk();({home:vHome,scan:vScan,scr:vScr,map:vMap,sec:vSec,news:vNews,rep:vRep,alr:vAlerts,stock:vStock})[view]();liveSet()}
 
 render();refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);
 </script>
